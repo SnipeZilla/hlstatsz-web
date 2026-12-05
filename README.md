@@ -4,9 +4,6 @@ Player and clan rankings, awards and live servers, read from the database of the
 
 Modern yet familiar: a clean, responsive, AJAX-first layout inspired by Steam Community that keeps the HLstats vibe.
 
-<p align="center">
-<img align="center" height="420" alt="HLstatsZ Web" src="https://github.com/user-attachments/assets/d3b2f2e3-4823-4382-8f96-39d856b6c326" />
-</p>
 
 ## Features
 
