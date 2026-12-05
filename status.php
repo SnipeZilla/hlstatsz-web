@@ -24,7 +24,6 @@ foreach ($_SERVER as $key => $entry) {
 
 		if ($key == 'PHP_SELF') {
 			if ((strrchr($entry, '/') !== '/hlstats.php') &&
-				(strrchr($entry, '/') !== '/show_graph.php') &&
 				(strrchr($entry, '/') !== '/sig.php') &&
 				(strrchr($entry, '/') !== '/sig2.php') &&
 				(strrchr($entry, '/') !== '/index.php') &&

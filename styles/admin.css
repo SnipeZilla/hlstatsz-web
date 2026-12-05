@@ -662,78 +662,7 @@ top:0px;
   .rcon-output { height: 55vh; }
 }
 
-/* =============================================================
-   AMXBans admins (tools_amxadmins)
-   ============================================================= */
-/* Only the fields of the choices made: hidden, never shown with a display of their own (rows turn into blocks on phones) */
-.hlstats-amx-form:not(:has(select[name="type"] option[value="steam"]:checked)) .amx-when-steam,
-.hlstats-amx-form:not(:has(select[name="type"] option[value="ip"]:checked)) .amx-when-ip,
-.hlstats-amx-form:not(:has(select[name="type"] option[value="name"]:checked)) .amx-when-name,
-.hlstats-amx-form:not(:has(select[name="type"] option[value="tag"]:checked)) .amx-when-tag,
-.hlstats-amx-form:not(:has(select[name="type"] option:is([value="name"], [value="tag"]):checked)) .amx-when-text,
-.hlstats-amx-form:not(:has(select[name="pass"] option[value="yes"]:checked)) .amx-when-pass,
-.hlstats-amx-form:not(:has(select[name="ends_mode"] option[value="date"]:checked)) .amx-when-date {
-  display: none;
-}
-
-/* the date picker, as the other fields; its calendar icon in the colors of the theme: dark unless a light theme says otherwise */
-.hlstats-amx-form input[type="date"] {
-  height: 30px;
-  padding: 0 10px;
-  border: var(--input-border);
-  border-radius: 3px;
-  background: var(--input-bg);
-  color: var(--main-color);
-  color-scheme: var(--input-color-scheme, dark);
-  outline: none;
-}
-
-/* Flags, servers and options; two columns of flags still on a phone */
-.hlstats-amx-checks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(190px, calc(50% - 8px)), 1fr));
-  gap: 6px 16px;
-  padding: 4px 6px;
-}
-.hlstats-amx-checks.is-wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.hlstats-amx-checks label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  cursor: pointer;
-}
-.hlstats-amx-checks label > span { min-width: 0; overflow-wrap: anywhere; }
-.hlstats-amx-checks input[type="checkbox"] {
-  flex: none;
-  width: auto;
-  height: auto;
-  margin: 0;
-  accent-color: var(--input-border-color-focus);
-}
-.hlstats-amx-checks code {
-  flex: none;
-  min-width: 18px;
-  padding: 0 4px;
-  border-radius: 3px;
-  background: var(--h-tag-bg);
-  font-size: 12px;
-  text-align: center;
-}
-.hlstats-amx-checks small,
-.hlstats-amx-muted { opacity: .65; }
-
-/* An admin the plugin no longer loads: its end has passed */
-.hlstats-amx-off td { opacity: .55; }
-
-.hlstats-amx-delete input[type="submit"] {
-  border-color: #d9534f;
-  background: transparent;
-  color: #d9534f;
-}
-
-/* Bans Settings: the ban databases, and the form that creates what they lack */
+/* A name or value in code, in the groups of a page and in messages */
 .hlstats-admin-propgroup td code,
 .hlstats-admin-msg code {
   padding: 1px 5px;
@@ -741,27 +670,104 @@ top:0px;
   background: var(--input-bg);
   font-size: 12px;
 }
-.hlstats-bansdb-create {
+
+/* =============================================================
+   Top Menu Links (options.php), and the top menu above the cards of Manage Plugins (plugins.php)
+   ============================================================= */
+/* A row per link: its position, label, URL, new window and the button that takes it away; on a phone the URL under */
+.hlstats-topnav-cell { text-align: left; }
+.hlstats-topnav-links { margin-top: 12px; }
+.hlstats-topnav-head,
+.hlstats-topnav-row {
+  display: grid;
+  grid-template-columns: 64px minmax(140px, 220px) minmax(180px, 1fr) 132px 32px;
+  align-items: center;
+  gap: 8px;
+}
+.hlstats-topnav-head {
+  margin-bottom: 4px;
+  font-size: 12px;
+  opacity: .65;
+}
+.hlstats-topnav-row + .hlstats-topnav-row { margin-top: 6px; }
+.hlstats-admin-table-wrap .hlstats-topnav-row :is(input[type="text"], input[type="number"]) { max-width: none; }
+.hlstats-topnav-row .hlstats-switch {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hlstats-topnav-row .hlstats-btn { padding: 0; font-size: 16px; }
+.hlstats-topnav-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.hlstats-topnav-count { font-size: 12px; opacity: .65; }
+/* The menu they make: STATS, the plugins (dashed) and the links, each with its position */
+.hlstats-topnav-preview {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin: 8px 0 4px;
+  gap: 6px 10px;
+  margin-top: 14px;
+  font-size: 13px;
 }
-.hlstats-bansdb-create label {
+.hlstats-topnav-preview p { flex-basis: 100%; margin: 4px 0 0; }
+.hlstats-topnav-preview-title { font-weight: 600; }
+.hlstats-topnav-menu {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hlstats-topnav-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 2px 9px 2px 3px;
+  border: var(--input-border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-.hlstats-bansdb-create input[type="text"] { width: 11em; }
-.hlstats-bansdb-create input[name="bans_owner"] { width: 15em; }
-@media (min-width: 811px) {
-  .hlstats-bansdb td:first-child {
-    width: 1%;
-    white-space: nowrap;
-    vertical-align: top;
+.hlstats-topnav-item b {
+  min-width: 14px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--table-td-bg-hover);
+  font-weight: 600;
+  text-align: center;
+}
+.hlstats-topnav-item.is-plugin { border-style: dashed; }
+.hlstats-topnav-item.is-stats { opacity: .7; }
+@media (max-width: 600px) {
+  .hlstats-topnav-head { display: none; }
+  .hlstats-topnav-row {
+    grid-template-columns: 64px minmax(0, 1fr) 32px;
+    grid-template-areas: "pos label del" "url url url" "new new new";
   }
+  .hlstats-topnav-row > input[name$="[pos]"] { grid-area: pos; }
+  .hlstats-topnav-row > input[name$="[label]"] { grid-area: label; }
+  .hlstats-topnav-row > input[name$="[url]"] { grid-area: url; }
+  .hlstats-topnav-row > .hlstats-switch { grid-area: new; }
+  .hlstats-topnav-row > .hlstats-btn { grid-area: del; }
+  .hlstats-topnav-row + .hlstats-topnav-row { margin-top: 14px; }
+}
+
+/* HLstats Settings > Code in <head> (options.php): the site's own scripts and meta tags, the whole width */
+.hlstats-head-cell { text-align: left; }
+.hlstats-admin-table-wrap .hlstats-head-code {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 150px;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  resize: vertical;
 }
 
 /* HLstats Settings (options.php) on a phone */

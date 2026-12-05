@@ -98,12 +98,8 @@ printSectionTitle(t('title.ribbons.details'));
   <div class="hlstats-award-title"><?= htmlspecialchars($act_name)?></div>
   <div class="hlstats-award-icon">
 	<?php
-	$img = IMAGE_PATH."/games/$game/ribbons/$image";
-	if (!is_file($img))
-	{
-		$img = IMAGE_PATH.'/award.png';
-	}
-	echo "<img src=\"$img\" alt=\"$act_name\" />";
+	$img = ribbonIcon($game, $realgame ?? '', $image);
+	echo "<img src=\"$img\" alt=\"" . htmlspecialchars($act_name) . "\" />";
     ?></div>
 </div>
   </section>

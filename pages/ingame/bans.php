@@ -167,7 +167,7 @@ echo '<div  class="respondive-table">
                 <td class="nowrap">'.$res['hpk'].'</td>
                 <td class="nowrap">'.($res['acc']*100).'%</td>
                 <td class="nowrap">'.$time.'</td>
-                <td class="nowrap">'.str_replace(" ","<br>@",$res['ban_date']).'</td>
+                <td class="date-time">'.htmlspecialchars($res['ban_date']).'</td>
             </tr>';
         }
 

@@ -28,6 +28,7 @@ $start = (isset($_GET['page']) && $total > 30) ? ((int)$_GET['page'] - 1) * 30 :
 
 
 //  Awards for drop-down 
+$awards = [];
 $ar = $db->query(
 	"SELECT code, name FROM hlstats_Awards
 	 WHERE game='" . $db->escape($gamecode) . "'
@@ -201,6 +202,10 @@ $formAction = htmlspecialchars(
   <li>1 = CSS Only: HeadShot ribbon</li>
   <li>2 = Connection Time ribbon (awards needed = hours; award code is ignored)</li>
 </ul>
+<p>The image file is in <code>hlstatsimg/games/&lt;game&gt;/ribbons/</code>. A ribbon a plugin added (the KAST plugin:
+  KAST MVP won 5, 10 and 25 times...) has its picture in the folder of the plugin, <code>plugins/hlstatsz/&lt;plugin&gt;/ribbons/</code>,
+  unless the game has one of that name. A ribbon a plugin added comes back when HLstatsZ starts again: switch that off
+  in the settings of the plugin.</p>
 </div>
 
 <div class="responsive-table">
@@ -229,7 +234,7 @@ $formAction = htmlspecialchars(
   <td data-label="Ribbon Name">
     <input type="text" class="textbox"
            name="<?= $base ?>[ribbonName]"
-           value="<?= $rName ?>" size="25" maxlength="50">
+           value="<?= htmlspecialchars($rName) ?>" size="25" maxlength="50">
   </td>
   <td data-label="Image file">
     <input type="text" class="textbox"

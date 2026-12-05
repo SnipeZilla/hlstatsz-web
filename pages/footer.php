@@ -26,7 +26,11 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 
     <div class="hlstats-footer-top">
       <div>
-        <a href="<?= $g_options['scripturl'] ?>">
+        <?php $logoFooter = siteLogo('logo_footer'); // the site's own (Admin > Options > Logos), else the HLstatsZ one
+        if ($logoFooter !== '') { ?>
+        <a class="hlstats-footer-logo is-custom" href="<?= $g_options['scripturl'] ?>"><img src="<?= htmlspecialchars($logoFooter, ENT_QUOTES) ?>" alt="<?= htmlspecialchars($g_options['sitename'] ?? 'HLstatsZ', ENT_QUOTES) ?>"></a>
+        <?php } else { ?>
+        <a class="hlstats-footer-logo" href="<?= $g_options['scripturl'] ?>">
 <svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4800 2002" width="108" height="45">
 	<style>
 		.s0 { fill: var(--logo-color); } 
@@ -37,6 +41,7 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 	<path id="HLZ" class="s1" aria-label="HLZ"  d="m4765.4 1464v-161.2h-396.5l396.5-621.4v-143h-591.5v161.2h378.3l-395.2 618.8v145.6z"/>
 </svg>
         </a>
+        <?php } ?>
       </div>
 
       <div class="hlstats-footer-meta">

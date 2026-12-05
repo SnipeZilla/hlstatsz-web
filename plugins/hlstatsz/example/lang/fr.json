@@ -1,0 +1,17 @@
+{
+    "example.nav":          "EXEMPLE",
+    "example.nav.home":     "Exemple",
+    "example.nav.about":    "À propos",
+    "example.greeting":     "Bonjour depuis un plugin",
+    "example.signed.in":    "Vous êtes connecté avec Steam.",
+    "example.signed.out":   "Vous n'êtes pas connecté.",
+    "example.top":          "Les meilleurs joueurs",
+    "example.none":         "Aucun joueur pour l'instant.",
+    "example.button":       "Appuyer",
+    "example.hits":         "Nombre d'appuis : {hits}",
+    "example.player.hello": "{greeting}, {name} !",
+    "example.player.tip":   "Dit par un plugin : plugins/hlstatsz/example/player.php",
+    "example.player.more":  "Sa page",
+    "example.about.title":  "À propos de cette page",
+    "example.about.text":   "Cette page est faite par le plugin <b>{name}</b> {version} : le dossier plugins/hlstatsz/example du site. Copiez-le pour commencer le vôtre."
+}

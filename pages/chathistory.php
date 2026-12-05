@@ -151,7 +151,7 @@ if (!is_ajax()){
         while ($res = $db->fetch_array($result))
         {
             echo '<tr>
-                  <td class="nowrap left">'.str_replace(" ","<br>@",$res['eventTime']).'</td>
+                  <td class="date-time left">'.htmlspecialchars($res['eventTime']).'</td>
                   <td class="hlstats-main-description nowrap left">'.htmlspecialchars($res['message'], ENT_COMPAT).'</td>
                   <td class="nowrap">'.htmlspecialchars($res['serverName']).'</td>
                   <td class="nowrap hide">'.htmlspecialchars($res['map']).'</td>

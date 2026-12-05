@@ -465,7 +465,7 @@ if (!$canRun && $inst['errno']) {
     <ol class="hlstats-install-next">
       <li>Point the daemon at this database: in its <code>hlstats.conf</code>, DBHost, DBName, DBUsername and DBPassword are the values of config.php. Then start it.</li>
       <li>Add your game servers: <a href="hlstats.php?mode=admin">Admin</a> &rsaquo; Game Settings &rsaquo; your game &rsaquo; Add Server. Hide the games you don't run in General Settings &rsaquo; Games.</li>
-      <li>Bans (optional): set DB_SBNAME for SourceBans and DB_AMXNAME for AMXBans in config.php. Admin &rsaquo; Bans &rsaquo; Bans Settings then creates their tables if they don't exist.</li>
+      <li>Bans (optional): switch the HLZBans plugin on in Admin &rsaquo; Plugins &rsaquo; Manage Plugins, then enter the SourceBans and/or AMXBans database in its settings, Admin &rsaquo; Plugins &rsaquo; HLZBans: they create their tables if they don't exist.</li>
 <?php if (!$steam): ?>
       <li>Sign in with Steam instead of a password: set STEAM_API and STEAM_ADMIN in config.php.</li>
 <?php endif; ?>

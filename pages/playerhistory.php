@@ -353,7 +353,7 @@ if (!is_ajax()) {
             $desc = preg_replace(array('/%A%([^ %]+)%/','/%\/A%/'), array("<a href=\"$1\"><span class=\"hlstats-name\">", '</span></a>'), $res['eventDesc']);
             $total = $res['total_rows'];
             echo '<tr>
-                  <td class="nowrap left">'.str_replace(" ","<br>@",$res['eventTime']).'</td>
+                  <td class="date-time left">'.htmlspecialchars($res['eventTime']).'</td>
                   <td class="nowrap">'.$res['eventType'].'</td>
                   <td class="hlstats-main-description left">'.$desc.'</td>
                   <td class="hide">'.htmlspecialchars(html_entity_decode($res['serverName'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</td>

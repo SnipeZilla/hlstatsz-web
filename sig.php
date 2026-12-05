@@ -23,7 +23,6 @@ foreach ($_SERVER as $key => $entry) {
   
 		if ($key == 'PHP_SELF') {
 			if ((strrchr($entry, '/') !== '/hlstats.php') &&
-				(strrchr($entry, '/') !== '/show_graph.php') &&
 				(strrchr($entry, '/') !== '/sig.php') &&
 				(strrchr($entry, '/') !== '/sig2.php') &&
 				(strrchr($entry, '/') !== '/index.php') &&
@@ -171,10 +170,10 @@ function sigTextFallback($im, array $fonts, float $size, int $x, int $y, int $co
 	}
 }
 
-// A small triangle pointing up or down (the trend of the points)
+// A small triangle pointing up or down (the trend of the points), 8 pixels wide and 6 high
 function sigTriangle($im, int $x, int $y, bool $up, int $color): void
 {
-	$points = $up ? array($x, $y + 5, $x + 6, $y + 5, $x + 3, $y) : array($x, $y, $x + 6, $y, $x + 3, $y + 5);
+	$points = $up ? array($x, $y + 6, $x + 8, $y + 6, $x + 4, $y) : array($x, $y, $x + 8, $y, $x + 4, $y + 6);
 	imagefilledpolygon($im, $points, $color);
 }
 
@@ -413,8 +412,10 @@ if ($player_id > 0) {
 	$accents = sigAccents();
 	$accent  = $accents[(int) $background] ?? $accents[1];
 
-	$W = 400;
-	$H = 75;
+	// As wide as the signature's place on the page of a player (a card of the site, 1150 pixels wide): it is shown
+	// as it is, never scaled down and blurred. The height of GameTracker's banners.
+	$W = 508;
+	$H = 95;
 	$image = imagecreatetruecolor($W, $H);
 	imagesavealpha($image, true);
 	imagealphablending($image, true);
@@ -434,7 +435,7 @@ if ($player_id > 0) {
 		}
 	}
 	if ($art) {
-		$aw    = 250;
+		$aw    = 300;
 		$scale = max($aw / imagesx($art), $H / imagesy($art));
 		$sw    = (int) round($aw / $scale);
 		$sh    = (int) round($H / $scale);
@@ -461,32 +462,35 @@ if ($player_id > 0) {
 
 	if (function_exists('imagefttext') && $regular) {
 		// Rank: a panel on the left, its number in the accent color
-		imagefilledrectangle($image, 0, 0, 77, $H - 1, sigColor($image, '000000', .28));
-		imagefilledrectangle($image, 0, 0, 77, 1, sigColor($image, $accent));
-		imageline($image, 78, 0, 78, $H - 1, sigColor($image, 'ffffff', .07));
+		$panel = 100;
+		imagefilledrectangle($image, 0, 0, $panel - 1, $H - 1, sigColor($image, '000000', .28));
+		imagefilledrectangle($image, 0, 0, $panel - 1, 2, sigColor($image, $accent));
+		imageline($image, $panel, 0, $panel, $H - 1, sigColor($image, 'ffffff', .07));
 
 		$rankText = is_numeric($rank) ? '#' . nf($rank) : $rank;
-		$rankSize = 15;
-		while ($rankSize > 8 && sigTextWidth($bold, $rankSize, $rankText) > 64) {
+		$rankSize = 21;
+		while ($rankSize > 10 && sigTextWidth($bold, $rankSize, $rankText) > $panel - 16) {
 			$rankSize -= .5;
 		}
-		$center = fn($font, $size, $str) => 39 - (int) round(sigTextWidth($font, $size, $str) / 2);
-		sigText($image, $bold, 6, $center($bold, 6, 'RANK'), 20, $label, 'RANK', false);
-		sigText($image, $bold, $rankSize, $center($bold, $rankSize, $rankText), 45, is_numeric($rank) ? sigColor($image, $accent) : sigColor($image, 'e64e4e'), $rankText);
+		$center = fn($font, $size, $str) => (int) round(($panel - sigTextWidth($font, $size, $str)) / 2);
+		sigText($image, $bold, 8, $center($bold, 8, 'RANK'), 25, $label, 'RANK', false);
+		sigText($image, $bold, $rankSize, $center($bold, $rankSize, $rankText), 57, is_numeric($rank) ? sigColor($image, $accent) : sigColor($image, 'e64e4e'), $rankText);
 		if (is_numeric($rank)) {
 			$of = 'of ' . nf($playerdata['total_rows']);
-			sigText($image, $regular, 6.5, $center($regular, 6.5, $of), 60, $muted, $of, false);
+			sigText($image, $regular, 8.5, $center($regular, 8.5, $of), 77, $muted, $of, false);
 		}
 
-		// Name, after the flag
-		$x = 90;
+		// Name, after the flag (as wide as it is, 14 pixels high)
+		$left = $panel + 14;
+		$x    = $left;
 		if ($show_flags > 0 && ($flag = @imagecreatefrompng(getFlag($playerdata['flag'], 'path')))) {
-			imagecopyresampled($image, $flag, $x, 11, 0, 0, 18, 12, imagesx($flag), imagesy($flag));
-			$x += 24;
+			$fw = (int) round(imagesx($flag) * 14 / imagesy($flag));
+			imagecopyresampled($image, $flag, $x, 16, 0, 0, $fw, 14, imagesx($flag), imagesy($flag));
+			$x += $fw + 9;
 			unset($flag);
 		}
 		$fallback = realpath(IMAGE_PATH . '/sig/font/DejaVuSans.ttf');
-		sigTextFallback($image, array_values(array_filter(array($bold, $fallback))), 11, $x, 23, $text, $pl_name, $W - 10 - $x);
+		sigTextFallback($image, array_values(array_filter(array($bold, $fallback))), 14.5, $x, 30, $text, $pl_name, $W - 12 - $x);
 
 		// Statistics: a value over its label, in columns; the last ones go when they do not fit
 		$change  = (int) $playerdata['last_skill_change'];
@@ -497,44 +501,40 @@ if ($player_id > 0) {
 			array(is_numeric($playerdata['hpk']) ? $playerdata['hpk'] . '%' : '-', 'HS', 0),
 			array($playerdata['activity'] . '%', 'ACTIVE', 0),
 		);
+		$gap    = 22;
 		$widths = array();
 		foreach ($columns as $k => [$value, $name, $delta]) {
-			$trend = $delta ? 10 + sigTextWidth($bold, 6.5, (string) abs($delta)) : 0;
-			$widths[$k] = max(sigTextWidth($bold, 9.5, $value) + $trend, sigTextWidth($bold, 6, $name)) + 17;
+			$trend = $delta ? 14 + sigTextWidth($bold, 8.5, (string) abs($delta)) : 0;
+			$widths[$k] = max(sigTextWidth($bold, 13, $value) + $trend, sigTextWidth($bold, 8, $name)) + $gap;
 		}
-		while (count($columns) > 3 && 90 + array_sum($widths) - 17 > $W - 10) {
+		while (count($columns) > 3 && $left + array_sum($widths) - $gap > $W - 12) {
 			array_pop($columns);
 			array_pop($widths);
 		}
-		$x = 90;
+		$x = $left;
 		foreach ($columns as $k => [$value, $name, $delta]) {
-			$right = sigText($image, $bold, 9.5, $x, 46, $text, $value);
+			$right = sigText($image, $bold, 13, $x, 58, $text, $value);
 			if ($delta) {
 				$color = sigColor($image, $delta > 0 ? '46c26a' : 'e64e4e');
-				sigTriangle($image, $right + 4, 39, $delta > 0, $color);
-				sigText($image, $bold, 6.5, $right + 12, 46, $color, (string) abs($delta), false);
+				sigTriangle($image, $right + 5, 49, $delta > 0, $color);
+				sigText($image, $bold, 8.5, $right + 15, 58, $color, (string) abs($delta), false);
 			}
-			sigText($image, $bold, 6, $x, 57, $label, $name, false);
+			sigText($image, $bold, 8, $x, 72, $label, $name, false);
 			$x += $widths[$k];
 		}
 
-		// Footer: time played and the site, left of the HLstatsZ mark
+		// Footer: time played and the site
 		$footer = implode("  \u{00B7}  ", array_filter(array($played, $site)));
-		sigText($image, $regular, 6.5, 90, 70, $muted, sigFit($regular, 6.5, $footer, 354 - 90), false);
+		sigText($image, $regular, 8.5, $left, 88, $muted, sigFit($regular, 8.5, $footer, $W - 12 - $left), false);
 	} else {
-		// No FreeType in this PHP: GD's built-in font
-		imagestring($image, 3, 10, 6, $pl_name, $text);
-		imagestring($image, 2, 10, 24, 'Rank ' . (is_numeric($rank) ? '#' . nf($rank) . ' of ' . nf($playerdata['total_rows']) : $rank) . ' - ' . nf($playerdata['skill']) . ' points', $text);
-		imagestring($image, 2, 10, 38, 'Kills ' . nf($playerdata['kills']) . ' - K/D ' . nf($playerdata['kpd'], 2) . ' - HS ' . $playerdata['hpk'] . '%', $text);
-		imagestring($image, 2, 10, 52, implode(' - ', array_filter(array($played, $site))), $muted);
+		// No FreeType in this PHP: GD's built-in fonts
+		imagestring($image, 5, 14, 8, $pl_name, $text);
+		imagestring($image, 3, 14, 32, 'Rank ' . (is_numeric($rank) ? '#' . nf($rank) . ' of ' . nf($playerdata['total_rows']) : $rank) . ' - ' . nf($playerdata['skill']) . ' points', $text);
+		imagestring($image, 3, 14, 50, 'Kills ' . nf($playerdata['kills']) . ' - K/D ' . nf($playerdata['kpd'], 2) . ' - HS ' . $playerdata['hpk'] . '%', $text);
+		imagestring($image, 3, 14, 72, implode(' - ', array_filter(array($played, $site))), $muted);
 	}
 
-	if ($watermark = @imagecreatefrompng(IMAGE_PATH . '/watermark.png')) {
-		imagecopy($image, $watermark, $W - 38, $H - 21, 0, 0, imagesx($watermark), imagesy($watermark));
-		unset($watermark);
-	}
-
-	sigRoundCorners($image, 8);
+	sigRoundCorners($image, 10);
 
 	@imagepng($image, IMAGE_PATH.'/progress/sig_'.$player_id.'.png');
 	$mod_date = date('D, d M Y H:i:s \G\M\T', time());

@@ -213,7 +213,7 @@ if ($numitems) {
         while ($res = $db->fetch_array($result))
         {
             $html ='<tr>
-                  <td class="nowrap left">'.str_replace(" ","<br>@",$res['eventTime']).'</td>
+                  <td class="date-time left">'.htmlspecialchars($res['eventTime']).'</td>
                   <td class="left">';
                     if ($g_options['countrydata']) {
                     $html .= '<span class="hlstats-flag"><img src="'.getFlag($res['flag']).'" alt="'.$res['flag'].'"></span>';

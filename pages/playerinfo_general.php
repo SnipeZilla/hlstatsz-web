@@ -164,6 +164,11 @@ if ($playerdata['homepage']) {
         . htmlspecialchars(preg_replace('#^https?://(www\.)?#i', '', rtrim($playerdata['homepage'], '/')), ENT_COMPAT) . '</a>', '');
 }
 
+// The parts of the plugins on this page (their player.php), where the admin put each (Admin > Plugins): lines at the
+// end of Statistics Summary, or a card in Player Information or Miscellaneous Statistics. None without a plugin there.
+$pluginParts = pluginPlayerParts($playerdata);
+$stats = array_merge($stats, $pluginParts['summary']);
+
 $scripturl = $g_options['scripturl'];
 ?>
 
@@ -232,6 +237,7 @@ kpiTiles($tiles, 'hlstats-profile-kpis');
 <?php } ?>
     </dl>
 </section>
+<?= implode('', $pluginParts['info']) ?>
 </div>
 <?php
 ob_flush();
@@ -330,22 +336,100 @@ $rankPercentText = nf($rankPercent, 0, '.', '');
 </section>
 </div>
 <?php
+
 ob_flush();
 flush();
+
+// Awards
+$numawards = $db->query("
+    SELECT hlstats_Ribbons.awardCode, hlstats_Ribbons.image
+    FROM hlstats_Ribbons
+    WHERE hlstats_Ribbons.game = '$game'
+      AND (hlstats_Ribbons.special = 0 OR hlstats_Ribbons.special = 2)
+    GROUP BY hlstats_Ribbons.awardCode, hlstats_Ribbons.image
+");
+
+$res=$db->query("
+    SELECT a.awardCode, a.ribbonName, a.special, a.image, a.awardCount
+    FROM hlstats_Ribbons a
+    LEFT JOIN hlstats_Players_Ribbons b
+      ON a.ribbonId = b.ribbonId AND a.game = b.game
+    WHERE b.playerId = '".$playerdata['playerId']."'
+      AND b.game = '".$game."'
+");
+
+$ribbonList = '';
+$awards_done = array();
+while ($result = $db->fetch_array($res)) {
+    $ribbonCode = $result['awardCode'];
+    if (!isset($awards_done[$ribbonCode])) {
+        $image = ribbonIcon($game, $realgame, $result['image']);
+$ribbonList .= '
+<div class="hlstats-rank hlstats-award has-winner">
+    <div class="hlstats-award-icon"><img src="'.$image.'" alt="'.htmlspecialchars($result['ribbonName']).'" /></div>
+    <div class="hlstats-award-title">'.htmlspecialchars($result['ribbonName']).'</div>
+</div>';
+   }
+}
+
+$awards = array();
+$res = $db->query("
+    SELECT hlstats_Awards.awardType, hlstats_Awards.code, hlstats_Awards.name
+    FROM hlstats_Awards
+    WHERE hlstats_Awards.game = '$game'
+      AND hlstats_Awards.g_winner_id = $player
+    ORDER BY hlstats_Awards.name;
+");
+
+while ($r1 = $db->fetch_array()) {
+    $tmp_arr = new StdClass;
+    $tmp_arr->aType = $r1['awardType'];
+    $tmp_arr->code = $r1['code'];
+    $tmp_arr->ribbonName = $r1['name'];
+    array_push($awards, $tmp_arr);
+}
+
+$GlobalAwardsList = '';
+foreach ($awards as $a) {
+    $image = awardIcon($game, $realgame, $a->aType, $a->code, 'gawards');
+$GlobalAwardsList .= '
+<div class="hlstats-rank hlstats-award has-winner">
+    <div class="hlstats-award-icon"><img src="'.$image.'" alt="'.htmlspecialchars($a->ribbonName).'" /></div>
+    <div class="hlstats-award-title">'.htmlspecialchars($a->ribbonName).'</div>
+</div>';
+
+}
+
+if ($ribbonList != '' || $GlobalAwardsList != '') {
+
+ printSectionTitle(t('title.awards'));
+ ?>
+<div class="hlstats-cards-grid">
+
+<section class="hlstats-section hlstats-card">
+  <div class="hlstats-card-title"><?= t('ribbons') ?></div>
+     <div class="hlstats-card-body hlstats-center hlstats-scrollbar"><?php echo $ribbonList; ?></div>
+</section>
+
+<section class="hlstats-section hlstats-card">
+  <div class="hlstats-card-title"><?= t('global.awards') ?></div>
+    <div class="hlstats-card-body hlstats-center hlstats-scrollbar"><?php echo $GlobalAwardsList; ?></div>
+</section>
+
+</div>
+
+
+<?php }
 
 printSectionTitle(t('title.misc.stats')); ?>
 <div class="hlstats-cards-grid">
   <section class="hlstats-section hlstats-card">
     <div class="hlstats-card-title"><?= t('player.trend') ?></div> 
-    <?php if (!isset($g_options['chart']) || $g_options['chart'] == 0) {//pChart ?>
-    <img src="trend_graph.php?time=<?=time()?>&amp;player=<?= $player ?>" alt="Player Trend Graph" />
-    <?php } else { //Chart.js ?>
     <div class="hlstats-chart hlstats-chart-full"
          data-chart="player-trend"
          data-player="<?= (int)$player ?>">
         <div class="hlstats-chart-canvas trend-player"><canvas></canvas></div>
     </div>
-    <?php } ?>
   </section>
 
   <section class="hlstats-section hlstats-card">
@@ -389,106 +473,9 @@ printSectionTitle(t('title.misc.stats')); ?>
         </div>
     </div>
   </section>
+<?= implode('', $pluginParts['misc']) ?>
 </div>
 
 <?php
-ob_flush();
-flush();
-
-// Awards
-$numawards = $db->query("
-    SELECT hlstats_Ribbons.awardCode, hlstats_Ribbons.image
-    FROM hlstats_Ribbons
-    WHERE hlstats_Ribbons.game = '$game'
-      AND (hlstats_Ribbons.special = 0 OR hlstats_Ribbons.special = 2)
-    GROUP BY hlstats_Ribbons.awardCode, hlstats_Ribbons.image
-");
-
-$res=$db->query("
-    SELECT a.awardCode, a.ribbonName, a.special, a.image, a.awardCount
-    FROM hlstats_Ribbons a
-    LEFT JOIN hlstats_Players_Ribbons b
-      ON a.ribbonId = b.ribbonId AND a.game = b.game
-    WHERE b.playerId = '".$playerdata['playerId']."'
-      AND b.game = '".$game."'
-");
-
-$ribbonList = '';
-$awards_done = array();
-while ($result = $db->fetch_array($res)) {
-    $ribbonCode = $result['awardCode'];
-    if (!isset($awards_done[$ribbonCode])) {
-        if (file_exists(IMAGE_PATH."/games/$game/ribbons/".$result['image'])) {
-            $image = IMAGE_PATH."/games/$game/ribbons/".$result['image'];
-        } elseif (file_exists(IMAGE_PATH."/games/$realgame/ribbons/".$result['image'])) {
-            $image = IMAGE_PATH."/games/$realgame/ribbons/".$result['image'];
-        } else {
-            $image = IMAGE_PATH."/award.png";
-        }
-$ribbonList .= '
-<div class="hlstats-rank hlstats-award has-winner">
-    <div class="hlstats-award-icon"><img src="'.$image.'" alt="'.$result['ribbonName'].'" /></div>
-    <div class="hlstats-award-title">'.$result['ribbonName'].'</div>
-</div>';
-   }
-}
-
-$awards = array();
-$res = $db->query("
-    SELECT hlstats_Awards.awardType, hlstats_Awards.code, hlstats_Awards.name
-    FROM hlstats_Awards
-    WHERE hlstats_Awards.game = '$game'
-      AND hlstats_Awards.g_winner_id = $player
-    ORDER BY hlstats_Awards.name;
-");
-
-while ($r1 = $db->fetch_array()) {
-    $tmp_arr = new StdClass;
-    $tmp_arr->aType = $r1['awardType'];
-    $tmp_arr->code = $r1['code'];
-    $tmp_arr->ribbonName = $r1['name'];
-    array_push($awards, $tmp_arr);
-}
-
-$GlobalAwardsList = '';
-foreach ($awards as $a) {
-    if ($image = getImage("/games/$game/gawards/".strtolower($a->aType."_$a->code"))) {
-        $image = $image['url'];
-    } elseif ($image = getImage("/games/$realgame/gawards/".strtolower($a->aType."_$a->code"))) {
-        $image = $image['url'];
-    } else {
-        $image = IMAGE_PATH."/award.png";
-    }
-$GlobalAwardsList .= '
-<div class="hlstats-rank hlstats-award has-winner">
-    <div class="hlstats-award-icon"><img src="'.$image.'" alt="'.$a->ribbonName.'" /></div>
-    <div class="hlstats-award-title">'.$a->ribbonName.'</div>
-</div>';
-
-}
-
-if ($ribbonList != '' || $GlobalAwardsList != '') {
-
- ob_flush();
- flush();
-
- printSectionTitle(t('title.awards'));
- ?>
-<div class="hlstats-cards-grid">
-
-<section class="hlstats-section hlstats-card">
-  <div class="hlstats-card-title"><?= t('ribbons') ?></div>
-     <div class="hlstats-card-body hlstats-center hlstats-scrollbar"><?php echo $ribbonList; ?></div>
-</section>
-
-<section class="hlstats-section hlstats-card">
-  <div class="hlstats-card-title"><?= t('global.awards') ?></div>
-    <div class="hlstats-card-body hlstats-center hlstats-scrollbar"><?php echo $GlobalAwardsList; ?></div>
-</section>
-
-</div>
-
-
-<?php }
 }
  ?>

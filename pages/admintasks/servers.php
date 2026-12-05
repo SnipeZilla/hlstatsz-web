@@ -37,15 +37,10 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 	
 	if ($_POST)
 	{
-		if ($edlist->update()) {
+		if ($edlist->update())
 			message("success", "Operation successful.");
-			// clear live cache
-			foreach (glob('./cache/hlstatsz_live_*.html') ?: [] as $old) {
-				@unlink($old);
-			}
-		} else {
+		else
 			message("warning", $edlist->error());
-		}
 	}
 
 	$result = $db->query("

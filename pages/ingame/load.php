@@ -59,7 +59,24 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 		</tr>
         <tr class="data-table-head">
 			<td style="text-align:center;padding:0px;">
-				<img src="show_graph.php?type=0&amp;width=1120&amp;height=260&amp;server_id=<?php echo $server_id ?>&amp;bgcolor=<?php echo $g_options['graphbg_load']; ?>&amp;color=<?php echo $g_options['graphtxt_load']; ?>"  class="responsive" style="border:0px;">
+				<div class="hlstats-chart"
+				     data-chart="server-load"
+				     data-server-id="<?= (int) $server_id ?>"
+				     data-realgame="<?= htmlspecialchars((string) ($realgame ?? ''), ENT_QUOTES) ?>"
+				     data-range="1">
+					<div class="hlstats-chart-canvas"><canvas></canvas></div>
+				</div>
 			</td>
 		</tr>
 	</table>
+	<script>
+	// The strings of the graph, as header.php gives them to the pages of the site
+	const Lang = <?= json_encode(loadLangStrings(), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+	function t(key, vars = {}) {
+		let str = Lang[key] ?? key;
+		for (const [k, v] of Object.entries(vars)) str = str.replaceAll(k, v);
+		return str;
+	}
+	</script>
+	<script src="<?= INCLUDE_PATH ?>/js/chart.umd.min.js?<?= filemtime(INCLUDE_PATH . '/js/chart.umd.min.js') ?>"></script>
+	<script src="<?= INCLUDE_PATH ?>/js/hlstatsz-charts.js?<?= filemtime(INCLUDE_PATH . '/js/hlstatsz-charts.js') ?>"></script>

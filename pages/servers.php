@@ -155,9 +155,6 @@ if ($g_options['show_google_map'] == 1) {
   <tr class="hlstats-graph hlstats-chart">
    <td style="text-align:center; padding:0;">
      <div class="responsive-table">
-        <?php if (!isset($g_options['chart']) || $g_options['chart'] == 0) { //pChart ?>
-         <img src="show_graph.php?type=0&amp;game=<?php echo $game; ?>&amp;server_id=<?=$server_id?>" style="border:0px;" class="responsive" alt="Server Load Graph"/>
-         <?php } else { //Chart.js ?>
          <div class="hlstats-chart hlstats-chart-thumb servers"
              data-chart="server-load"
              data-server-id="<?= (int)$server_id ?>"
@@ -165,7 +162,6 @@ if ($g_options['show_google_map'] == 1) {
              data-range="1">
             <div class="hlstats-chart-canvas"><canvas></canvas></div>
          </div>
-        <?php } ?>
       </div>
      </td>
   </tr>
@@ -197,44 +193,7 @@ if ($g_options['show_server_load_image'] == 1) {
 }
 
 printSectionTitle(t('title.server.load'));
-
-if (!isset($g_options['chart']) || $g_options['chart'] == 0) { //pChart
- ?>
-
-    <table class="hlstats-table-fixed">
-        <tr>
-            <td class="left"><?= t('last.week') ?></td>
-        </tr>
-        <tr class="hlstats-graph">
-            <td style="text-align:center;padding:0;">
-            <div class="responsive-table">
-                <img src="show_graph.php?type=0&amp;game=<?php echo $game; ?>&amp;server_id=<?php echo $server_id ?>&amp;range=2" class="responsive" alt="Last Week" />
-            </div>
-            </td>
-        </tr>
-        <tr>
-            <td class="left"><?= t('last.month') ?></td>
-        </tr>
-        <tr class="hlstats-graph">
-            <td style="text-align:center;padding:0;">
-            <div class="responsive-table">
-                <img src="show_graph.php?type=0&amp;game=<?php echo $game; ?>&amp;server_id=<?php echo $server_id ?>&amp;range=3" class="responsive" alt="Last Month" />
-            </div>
-            </td>
-        </tr>
-        <tr>
-            <td class="left"><?= t('last.year') ?></td>
-        </tr>
-        <tr class="hlstats-graph">
-            <td style="text-align:center;padding:0;">
-            <div class="responsive-table">
-                <img src="show_graph.php?type=0&amp;game=<?php echo $game; ?>&amp;server_id=<?php echo $server_id ?>&amp;range=4" class="responsive" alt="Last Year" />
-            </div>
-            </td>
-        </tr>
-    </table>
-
-<?php } else { //Chart.js ?>
+?>
     <table class="hlstats-table-fixed">
         <tr class="hlstats-graph hlstats-chart">
             <td style="text-align:center; padding:0;">
@@ -255,5 +214,4 @@ if (!isset($g_options['chart']) || $g_options['chart'] == 0) { //pChart
             </td>
         </tr>
     </table>
-<?php } ?>
 <?php liveStart(); // live refresh every LIVE_INTERVAL seconds (includes/live.php) ?>

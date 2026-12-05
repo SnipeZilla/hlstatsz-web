@@ -1,0 +1,9 @@
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "api": 1,
+    "nav": "example.nav",
+    "author": "SnipeZilla",
+    "url": "https://github.com/SnipeZilla",
+    "description": "A small plugin to copy: a page with two views, a form, two settings, a table of its own, a line on the page of each player and its strings in two languages."
+}

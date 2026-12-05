@@ -45,18 +45,7 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 <?php
 	while ($r = $db->fetch_array($resultAwards))
 	{
-		if ($image = getImage("/games/$game/gawards/".strtolower($r['awardType'].'_'.$r['code'])))
-		{
-			$img = $image['url'];
-		}
-		elseif ($image = getImage("/games/$realgame/gawards/".strtolower($r['awardType'].'_'.$r['code'])))
-		{
-			$img = $image['url'];
-		}
-		else
-		{
-			$img = IMAGE_PATH.'/award.png';
-		}
+		$img = awardIcon($game, $realgame, $r['awardType'], $r['code'], 'gawards');
 		$weapon = "<img src=\"$img\" alt=\"".$r['code'].'" />';
 		if ($r['g_winner_id'] > 0)
 		{

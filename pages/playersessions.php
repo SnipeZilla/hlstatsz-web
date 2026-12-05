@@ -131,7 +131,7 @@ if ($numitems > 0) {
             }
 
             echo '<tr>
-                  <td class="nowrap left">'.str_replace(" ","<br>@",$res['eventTime']).'</td>
+                  <td class="date-time left">'.htmlspecialchars($res['eventTime']).'</td>
                   <td class="nowrap">'.nf($res['skill']).'</td>
                   <td class="nowrap hide'.$class.'">'.$sign.$res['skill_change'].'</td>
                   <td class="nowrap">'.nf($res['kills']).'</td>

@@ -16,6 +16,8 @@ For current support and updates:
 if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 
 // Daily Awards - WeaponImages und auch als Icondarstellung
+// (not the awards a plugin gives itself, awardType Z: they have no daily winner, Global Awards shows them. The daily
+// awards a plugin counts, awardType D, are daily awards like the others)
 
 $resultAwards = $db->query("
     SELECT
@@ -35,6 +37,7 @@ $resultAwards = $db->query("
         hlstats_Players.playerId = hlstats_Awards.d_winner_id
     WHERE
         hlstats_Awards.game='$game'
+        AND hlstats_Awards.awardType <> 'Z'
     ORDER BY
         hlstats_Awards.name
 ");
@@ -74,18 +77,7 @@ list($awards_d_date, $awards_s_date) = $db->fetch_row($result);
 <?php
 while ($r = $db->fetch_array($resultAwards))
 {
-    if ($image = getImage("/games/$game/dawards/".strtolower($r['awardType'].'_'.$r['code'])))
-    {
-        $img = $image['url'];
-    }
-    elseif ($image = getImage("/games/$realgame/dawards/".strtolower($r['awardType'].'_'.$r['code'])))
-    {
-        $img = $image['url'];
-    }
-    else
-    {
-        $img = IMAGE_PATH.'/award.png';
-    }
+    $img = awardIcon($game, $realgame, $r['awardType'], $r['code']);
     $weapon = '<a href="hlstats.php?mode=dailyawardinfo&amp;award='.$r['awardId']."&amp;game=$game\"><img src=\"$img\" alt=\"".$r['code'].'" /></a>';
     if ($r['d_winner_id'] > 0) {
         if ($g_options['countrydata'])    {
@@ -103,7 +95,7 @@ while ($r = $db->fetch_array($resultAwards))
     }
         
     echo '<div class="hlstats-award'.($wincount>0?' has-winner':'').'">
-            <div class="hlstats-award-title">'.$r['name'].'</div>
+            <div class="hlstats-award-title">'.htmlspecialchars($r['name']).'</div>
             <div class="hlstats-award-icon">'.$weapon.'</div>
             <div class="hlstats-award-winner">'.$achvd.'</div>
             <div class="hlstats-award-count">'.$wincount.' '.htmlspecialchars($r['verb']).'</div>

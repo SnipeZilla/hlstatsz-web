@@ -289,8 +289,8 @@ For current support and updates:
 		}
 		$out = array_reverse($out);
 
-		// New-player counts (mirrors show_graph.php bar_type=1 caption)
-		$tp_res   = $db->query("SELECT count(playerId) AS pc FROM hlstats_Players WHERE game='{$game_escaped}'");
+		// New-player counts (the caption of the game graph)
+		$tp_res   = $db->query("SELECT count(playerId) AS pc FROM hlstats_Players WHERE game='{$game_escaped}' AND lastAddress <> ''");
 		$tp_row   = $db->fetch_array($tp_res);
 		$total_pl = (int)($tp_row['pc'] ?? 0);
 

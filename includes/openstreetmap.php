@@ -195,7 +195,6 @@ if ( $type ==  "main" ) {
                            'cli_country' => $row['cli_country'],
                            'cli_flag'    => $row['cli_flag'],
                            'server_name' => $row['server_name'],
-                           'server_addr' => $row['server_addr'],
                            'act_map'     => $row['act_map'],
                            'game_icon'   => $gameIcons[$row['game']] ?? '',
                            'playerId'    => $row['player_id'],
@@ -224,7 +223,6 @@ if ( $type ==  "clan" && !empty($clan) ) {
                    city,
                    state,
                    country,
-                   flag,
                    last_event
                FROM
                   hlstats_Players
@@ -242,7 +240,6 @@ if ( $type ==  "clan" && !empty($clan) ) {
                            'cli_city'    => $row['city'],
                            'cli_state'   => $row['state'],
                            'cli_country' => $row['country'],
-                           'cli_flag'    => $row['flag'],
                            'playerId'    => $row['playerId'],
                            'name'        => $row['lastName'],
                            'kills'       => $row['kills'],
@@ -250,7 +247,6 @@ if ( $type ==  "clan" && !empty($clan) ) {
                            'connected'   => $time_str,
                            'team'        => '',
                            'team_name'   => '',
-                           'act_map'     => '',
                            'bg'          => BgColor("clan"));
     }
 }

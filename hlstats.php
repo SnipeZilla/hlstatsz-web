@@ -68,7 +68,6 @@ foreach ($_SERVER as $key => $entry) {
 		if ($key == "PHP_SELF") {
 			if ((strrchr($entry, '/') !== '/hlstats.php') &&
 				(strrchr($entry, '/') !== '/ingame.php') &&
-				(strrchr($entry, '/') !== '/show_graph.php') &&
 				(strrchr($entry, '/') !== '/sig.php') &&
 				(strrchr($entry, '/') !== '/sig2.php') &&
 				(strrchr($entry, '/') !== '/index.php') &&
@@ -100,6 +99,7 @@ define('PAGE', 'HLSTATS');
 // Load required files
 require(INCLUDE_PATH . '/class_db.php');
 require(INCLUDE_PATH . '/functions.php');
+require(INCLUDE_PATH . '/plugins.php');
 require(PAGE_PATH . '/search-class.php');
 
 if (!empty($_GET['logout']) && $_GET['logout'] == '1') {
@@ -133,6 +133,12 @@ $signin = include './signin.php';
 
 $mode = isset($_GET['mode']) ? $_GET['mode'] : '';
 
+// The bans pages were hlstats.php?mode=sourcebans before they became the HLZBans plugin: links to them still work
+if ($mode === 'sourcebans' && ($bansPlugin = pluginPage('hlzbans'))) {
+	header('Location: ' . pluginLink($bansPlugin, array_diff_key($_GET, array('mode' => true))), true, 301);
+	exit;
+}
+
 $valid_modes = array(
 	'players',
 	'clans',
@@ -165,7 +171,6 @@ $valid_modes = array(
 	'dailyawardinfo',
 	'countryclans',
 	'countryclansinfo',
-	'sourcebans',
 	'teamspeak',
 	'discord',
 	'steamcommunity',
@@ -173,7 +178,9 @@ $valid_modes = array(
 	'download'
 );
 
-if ( !in_array($mode, $valid_modes) ) {
+// A mode that is not a page of HLstatsZ is the page of a plugin that is on (includes/plugins.php), or the front page
+$plugin = in_array($mode, $valid_modes) ? null : pluginPage($mode);
+if ( !$plugin && !in_array($mode, $valid_modes) ) {
 	$mode = 'contents';
 }
 
@@ -295,11 +302,43 @@ if (($mode === 'contents' || $mode === 'servers') && !empty($_GET['live']) && is
 	liveSend(['version' => $liveVersion, 'body' => $liveBody, 'map' => $liveMap], $liveSaved ? 'saved' : 'failed');
 }
 
+// The page of a plugin (plugins/hlstatsz/<mode>/): its actions.php before anything is sent, its page.php in the place
+// of a page of HLstatsZ, then its script.js. What they throw is caught: a message takes the place of the page.
+$pluginError = null;
+if ($plugin && ($pluginFile = pluginFile($plugin, 'actions.php'))) {
+	try {
+		include $pluginFile;
+	} catch (\Throwable $e) {
+		$pluginError = pluginFailed($plugin, $e, 'actions.php');
+	}
+}
+
 if (!is_ajax() && $mode !== 'admin' && $mode !== 'download')
 	include (PAGE_PATH . '/header.php');
 
 
-if ( file_exists(PAGE_PATH . "/$mode.php") ) {
+if ($plugin) {
+	$pluginLevel = ob_get_level();
+	if ($pluginError === null) {
+		ob_start();
+		try {
+			include pluginFile($plugin, 'page.php');
+			while (ob_get_level() > $pluginLevel) ob_end_flush();
+		} catch (\Throwable $e) {
+			while (ob_get_level() > $pluginLevel) ob_end_clean();
+			$pluginError = pluginFailed($plugin, $e, 'page.php');
+		}
+	}
+	if ($pluginError !== null) {
+		echo $pluginError;
+	}
+	if (!is_ajax()) {
+		if ($pluginError === null && ($pluginFile = pluginUrl($plugin, 'script.js')) !== '') {
+			echo '<script src="' . htmlspecialchars($pluginFile) . '"></script>';
+		}
+		include (PAGE_PATH . '/footer.php');
+	}
+} else if ( file_exists(PAGE_PATH . "/$mode.php") ) {
 	include(PAGE_PATH . "/$mode.php");
 	if (!is_ajax())
 		include (PAGE_PATH . '/footer.php');

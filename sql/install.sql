@@ -2,8 +2,9 @@
 
 -- This file is only needed for new installations.
 
-SET @DBVERSION="93";
+SET @DBVERSION="94";
 SET @VERSION="0.0.0";
+SET @WEBVERSION="0.0.0";
 
 -- --------------------------------------------------------
 
@@ -4021,7 +4022,7 @@ INSERT INTO `hlstats_Mods_Supported` (`code`, `name`) VALUES
 
 CREATE TABLE IF NOT EXISTS `hlstats_Options` (
   `keyname` varchar(32) NOT NULL default '',
-  `value` varchar(128) NOT NULL default '',
+  `value` varchar(8192) NOT NULL default '',
   `opttype` TINYINT NOT NULL DEFAULT '1',
   PRIMARY KEY  (`keyname`),
   INDEX ( `opttype` )
@@ -4057,11 +4058,11 @@ INSERT INTO `hlstats_Options` (`keyname`, `value`, `opttype`) VALUES
 ('SkillRatioCap', '0',0),
 ('UseGeoIPBinary', '1',0),
 ('contact', 'your@email.address',2),
-('sitename', 'HLstatsZ Real-Time Statistics',2),
-('siteurl', 'https://hlstats.yoursite.com',2),
-('style', 'default',2),
+('sitename', 'HLstatsX Community Edition',2),
+('siteurl', 'http://www.yoursite.com/stats/',2),
+('style', 'sourcebans.css',2),
 ('imgpath', 'hlstatsimg',2),
-('map_dlurl', 'https://yoursite.com/fastdl/%GAME%/maps/',2),
+('map_dlurl', 'http://www.yoursite.com/fastdownload/%GAME%/%MAP%.bsp.bz2',2),
 ('awards_d_date', '2008-08-30',2),
 ('awards_numdays', '1',2),
 ('graphbg_trend', '282828',2),
@@ -4094,12 +4095,9 @@ INSERT INTO `hlstats_Options` (`keyname`, `value`, `opttype`) VALUES
 ('showqueries','0',2),
 ('Proxy_Key', SUBSTRING(MD5(RAND()) FROM 1 FOR 24), 1),
 ('Proxy_Daemons', '', 2),
-('sourcebans_address', '', 2),
-('forum_address', '', 2),
 ('display_gamelist', '1', 2),
-('display_style_selector', '1', 2),
-('appeal_url', '', 2),
-('chart', '1', 2),
+('display_style_selector', '0', 2),
+('chart', '0', 2),
 ('footer_link1_label', 'SnipeZilla', 2),
 ('footer_link1_url', 'https://snipezilla.com', 2),
 ('footer_link2_label', 'Steam', 2),
@@ -4111,11 +4109,11 @@ INSERT INTO `hlstats_Options` (`keyname`, `value`, `opttype`) VALUES
 ('topnav_link2_label', '', 2),
 ('topnav_link2_url', '', 2),
 ('Language', '', 2),
-('report_url', '', 2),
-('Sourcebans_Site', '1', 2),
 ('styles_hidden', '', 2),
 ('style_seasonal', '', 2),
-('webversion', '2.0.0', 2);
+('head_code', '', 2),
+('award_icons', '', 2),
+('webversion', @WEBVERSION, 2);
 
 
 CREATE TABLE IF NOT EXISTS `hlstats_Options_Choices` (
@@ -4222,18 +4220,48 @@ INSERT INTO `hlstats_Options_Choices` (`keyname`, `value`, `text`, `isDefault`) 
 ('GlobalChat', '2', 'Broadcast to admins', 0),
 ('SkillRatioCap', '0', 'No', 1),
 ('SkillRatioCap', '1', 'Yes', 0),
-('UseGeoIPBinary', '0', 'GeoIP lookup via database', 0),
-('UseGeoIPBinary', '1', 'GeoIP lookup via binary file', 1),
+('UseGeoIPBinary', '0', 'GeoIP lookup via database', 1),
+('UseGeoIPBinary', '1', 'GeoIP lookup via binary file', 0),
 ('showqueries', '0', 'No', 1),
 ('showqueries', '1', 'Yes', 0),
 ('display_gamelist', '1', 'Yes', 1),
 ('display_gamelist', '0', 'No', 0),
-('display_style_selector', '1', 'Yes', 1),
-('display_style_selector', '0', 'No', 0),
-('chart', '0', 'pChart', 0),
-('chart', '1', 'Chart.js', 1),
-('Sourcebans_Site', '0', 'External', 0),
-('Sourcebans_Site', '1', 'Internal', 1);
+('display_style_selector', '1', 'Yes', 0),
+('display_style_selector', '0', 'No', 1),
+('chart', '0', 'pChart', 1),
+('chart', '1', 'Chart.js', 0);
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `hlstats_Plugins`: a line a plugin (plugins/hlstatsz/ of the website, plugins/hlstatsz/
+-- of the daemon), what the site and the daemon keep of it. The plugins do not write it themselves.
+--
+
+CREATE TABLE IF NOT EXISTS `hlstats_Plugins` (
+  `name` varchar(32) NOT NULL default '',
+  `state` tinyint(3) unsigned NOT NULL default '0',
+  `webdb` varchar(64) NOT NULL default '',
+  `dbversion` int(10) unsigned NOT NULL default '0',
+  `version` varchar(32) NOT NULL default '',
+  `updatedAt` int(10) unsigned NOT NULL default '0',
+  `seen` int(10) unsigned NOT NULL default '0',
+  `problem` varchar(255) NOT NULL default '',
+  PRIMARY KEY  (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `hlstats_Plugin_Settings`: the settings of the plugins
+--
+
+CREATE TABLE IF NOT EXISTS `hlstats_Plugin_Settings` (
+  `plugin` varchar(32) NOT NULL default '',
+  `keyname` varchar(64) NOT NULL default '',
+  `value` text NOT NULL,
+  PRIMARY KEY  (`plugin`, `keyname`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- --------------------------------------------------------
 
 --

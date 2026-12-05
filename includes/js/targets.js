@@ -183,7 +183,7 @@
             marker.className = "hitbox-marker " + cls;
             marker.style.left = p.marker[0] + "%";
             marker.style.top  = p.marker[1] + "%";
-            marker.title = t('hitbox.' + p.key) + ": " + fmtInt(v) + " " + t('hitbox.hits') + " (" + pct.toFixed(1) + "%)";
+            marker.dataset.tooltip = t('hitbox.' + p.key) + ": " + fmtInt(v) + " " + t('hitbox.hits') + " (" + pct.toFixed(1) + "%)";
             stage.appendChild(marker);
 
             const label = document.createElement("span");

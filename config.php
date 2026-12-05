@@ -33,22 +33,6 @@ define('DB_NAME', '');
 define('DB_CHARSET', 'utf8mb4');
 define('DB_COLLATE', 'utf8mb4_general_ci');
 
-
-// ── Bans (optional) ──────────────────────────────────────────────────────────────────────────────────
-
-// The bans pages read SourceBans (Source and CS2 servers), AMXBans (GoldSrc servers) or both. Their databases
-// must be on the same server as HLstatsZ's, and DB_USER must be allowed to read and change them.
-// An empty name turns one off.
-
-// SourceBans or SourceBans++: its database, and its table prefix, DB_PREFIX in its config.php ('sb': sb_bans...).
-define('DB_SBNAME', '');
-define('DB_SBPREFIX', 'sb');
-
-// AMXBans: its database, and its table prefix, db_prefix in its include/db.config.inc.php ('amx': amx_bans...).
-define('DB_AMXNAME', '');
-define('DB_AMXPREFIX', 'amx');
-
-
 // ── Steam sign-in ────────────────────────────────────────────────────────────────────────────────────
 
 // Steam Web API key, 32 characters (https://steamcommunity.com/dev/apikey). It turns on "Sign in with Steam"
@@ -76,12 +60,6 @@ define('SECRET_KEY', 'GdXtjLW6A8eIgoeYMbnRFhf366e111SAQMomkeYqDVGMOwjxY4WOd4y7t5
 // How long the IP of a host name is kept (publicAddress) before it is looked up again: a day 86400 or 10 years 315360000 ?
 define('DNS_CACHE_TTL', 86400); // keep for 1 day
 
-
-// ── Analytics ────────────────────────────────────────────────────────────────────────────────────────────
-
-// Google Analytics measurement ID ('G-XXXXXXXXXX'); empty for none.
-define('GOOGLE_ANALYTICS_ID', '');
-
 // ── Other ────────────────────────────────────────────────────────────────────────────────────────────
 
 // true: PHP warnings and errors are written to _error.txt next to this file (web.config and .htaccess keep it
@@ -89,7 +67,7 @@ define('GOOGLE_ANALYTICS_ID', '');
 define('DEBUG', false);
 
 // Folders, relative to hlstats.php: leave them as they are. The web server must be able to write to
-// hlstatsimg/progress (signatures, graphs) and to cache/.
+// hlstatsimg/progress (signatures) and to cache/.
 define('INCLUDE_PATH', './includes');
 define('PAGE_PATH', './pages');
 define('IMAGE_PATH', './hlstatsimg');

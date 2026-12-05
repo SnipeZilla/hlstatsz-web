@@ -372,8 +372,9 @@ if (!is_ajax()) {
 //// The panel
 ////
 
-// The databases to offer, in the session for the download: HLstatsZ's, its ban databases on the same server,
-// and another one given in the form below (its credentials stay in the session until this page opens again)
+// The databases to offer, in the session for the download: HLstatsZ's, its ban databases on the same server (in
+// config.php, or of a plugin that is on: pluginDatabases()), and another one given in the form below (its credentials
+// stay in the session until this page opens again)
 $error = $_SESSION['backup_error'] ?? '';
 unset($_SESSION['backup_error'], $_SESSION['backup']);
 
@@ -390,9 +391,10 @@ if (isset($_POST['backup_other'])) {
 // [target, connection for its summary, heading]
 $targets = array();
 $names   = array($db->db_name);
-foreach (array('DB_SBNAME', 'DB_AMXNAME') as $const) {
-    if (defined($const) && constant($const) !== '' && !in_array(constant($const), $names, true)) {
-        $names[] = constant($const);
+$ban     = fn($const) => defined($const) ? (string) constant($const) : '';
+foreach (array_merge(array($ban('DB_SBNAME'), $ban('DB_AMXNAME')), pluginDatabases()) as $name) {
+    if ($name !== '' && !in_array($name, $names, true)) {
+        $names[] = $name;
     }
 }
 foreach ($names as $name) {
@@ -434,7 +436,7 @@ foreach ($targets as list($target, $conn, $heading)) {
         continue;
     }
     if ($sum === null) {
-        // A ban database of config.php not created yet
+        // A ban database not created yet
         continue;
     }
     $index    = count($stored);

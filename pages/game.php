@@ -160,9 +160,6 @@ if ($g_options['show_server_load_image'] == 1) {
 ?>
 		<tr class="hlstats-graph hide-2">
 			<td style="text-align:center;padding:0px;">
-				<?php if (!isset($g_options['chart']) || $g_options['chart'] == 0) {//pChart ?>
-				<img src="show_graph.php?type=1&amp;game=<?=$game?>" class="responsive" alt="Server Load Graph" />
-                <?php } else { //Chart.js ?>
                 <div class="hlstats-chart hlstats-chart-full servers"
                      data-chart="game-trend"
                      data-game="<?= htmlspecialchars($game, ENT_QUOTES) ?>"
@@ -170,7 +167,6 @@ if ($g_options['show_server_load_image'] == 1) {
                     <div class="hlstats-chart-canvas"><canvas></canvas></div>
                     <div class="hlstats-chart-caption"></div>
                 </div>
-				<?php } ?>
 			</td>
 		</tr>
 <?php
@@ -254,11 +250,6 @@ if ($g_options['show_server_load_image'] == 1) {
 					</tr>
 			<tr class="hlstats-graph<?= $slider ?>">
 			  <td style="padding:0px;text-align:center;" colspan="8">
-				<?php if (!isset($g_options['chart']) || $g_options['chart'] == 0) {//pChart ?>
-
-				<a href="<?php $g_options['scripturl'] ?>?mode=servers&amp;server_id=<?php echo $server_id ?>&amp;game=<?php echo $game ?>" style="text-decoration:none;"><img src="show_graph.php?type=0&amp;game=<?php echo $game; ?>&amp;server_id=<?=$server_id?>" style="border:0px;" class="responsive hide-2" alt="Server Load Graph" data-tooltip="<?= t('view.graphs') ?>" /><span class="show-2"><?= t('view.graphs') ?></span></a>
-
-				<?php } else { //Chart.js ?>
 				<a href="<?= $g_options['scripturl'] ?>?mode=servers&amp;server_id=<?= (int)$server_id ?>&amp;game=<?= htmlspecialchars($game, ENT_QUOTES) ?>&amp;realgame=<?= htmlspecialchars($realgame ?? '', ENT_QUOTES) ?>"
 				   style="text-decoration:none;" data-tooltip="<?= t('view.graphs') ?>">
 				    <div class="hlstats-chart hlstats-chart-thumb hide-2 servers"
@@ -270,7 +261,6 @@ if ($g_options['show_server_load_image'] == 1) {
 				    </div>
 				    <span class="show-2"><?= t('view.graphs') ?></span>
 				</a>
-				<?php } ?>
 			  </td>
 			</tr>
 			</tbody></table>
@@ -445,18 +435,7 @@ if ($g_options['slider'] == 1 && count($servers) > 1) {
 	<td class="left hlstats-main-task"><?php
     
     
-    if ($image = getImage("/games/$game/dawards/".strtolower($awarddata['awardType'].'_'.$awarddata['code'])))
-    {
-        $img = $image['url'];
-    }
-    elseif ($image = getImage("/games/$realgame/dawards/".strtolower($awarddata['awardType'].'_'.$awarddata['code'])))
-    {
-        $img = $image['url'];
-    }
-    else
-    {
-        $img = IMAGE_PATH.'/award.png';
-    }
+    $img = awardIcon($game, $realgame, $awarddata['awardType'], $awarddata['code']);
     
     echo '<span class="hlstats-icon"><img src="'.$img.'" alt="'.$awarddata['code'].'" /></span>';
 				echo '<a href="'.$g_options['scripturl'].'?mode=dailyawardinfo&amp;award='.$awarddata['awardId']."&amp;game=$game\">".htmlspecialchars($awarddata['name']).'</a>';

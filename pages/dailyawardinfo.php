@@ -103,12 +103,8 @@ if (!is_ajax()) {
   <div class="hlstats-award-title"><?= htmlspecialchars($awardname)?></div>
   <div class="hlstats-award-icon">
 	<?php
-	$img = IMAGE_PATH."/games/$game/dawards/".strtolower($awardtype).'_'.strtolower($awardcode).'.png';
-	if (!is_file($img))
-	{
-		$img = IMAGE_PATH.'/award.png';
-	}
-	echo "<img src=\"$img\" alt=\"$awardcode\" />";
+	$img = awardIcon($game, $realgame ?? '', $awardtype, $awardcode);
+	echo "<img src=\"$img\" alt=\"" . htmlspecialchars($awardcode) . "\" />";
     ?></div>
 </div>
 

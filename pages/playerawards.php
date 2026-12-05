@@ -155,18 +155,7 @@ echo '<div id="playerawards" tabindex="-1">';
         $i= 1 + $start;
         while ($res = $db->fetch_array($result))
         {
-        if ($image = getImage("/games/$game/dawards/".strtolower($res['awardType'].'_'.$res['code'])))
-        {
-            $img = $image['url'];
-        }
-        elseif ($image = getImage("/games/$realgame/dawards/".strtolower($res['awardType'].'_'.$res['code'])))
-        {
-            $img = $image['url'];
-        }
-        else
-        {
-            $img = IMAGE_PATH.'/award.png';
-        }
+        $img = awardIcon($game, $realgame, $res['awardType'], $res['code']);
     
             echo '<tr>
                   <td class="nowrap left">'.$res['awardTime'].'</td>

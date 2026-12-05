@@ -214,7 +214,7 @@ $total=$db->num_rows();
         while ($res = $db->fetch_array($result))
         {
             echo '<tr>
-                    <td class="nowrap left">'.str_replace(" ","<br>@",$res['eventTime']).'</td>
+                    <td class="date-time left">'.htmlspecialchars($res['eventTime']).'</td>
                     <td class="nowrap left">'.htmlspecialchars($res['ipAddress']).'</td>
                   </tr>';
         }

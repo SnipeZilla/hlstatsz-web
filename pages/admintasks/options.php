@@ -84,9 +84,44 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 					// By date (empty), off, or a seasonal theme whatever the date
 					$value = themeName($_POST[$opt->name] ?? '');
 					$optval = ($value === 'off' || isset(themeList(true)[$value])) ? $value : '';
+				} elseif ($opt->type == 'awardsets') {
+					// A set of award icons that is installed, or none: the icons of each game
+					$value  = is_string($_POST[$opt->name] ?? null) ? $_POST[$opt->name] : '';
+					$optval = isset(awardSets()[$value]) ? $value : '';
 				} elseif ($opt->type == 'seasons') {
 					optionSeasons();
 					continue;
+				} elseif ($opt->type == 'topnav') {
+					optionTopnav();
+					continue;
+				} elseif ($opt->type == 'head') {
+					// As written, its lines ending in \n: header.php adds it to the <head> of the site's pages. Not posted
+					// (a page of HLstats Settings opened before the files were updated): left as it was
+					if (!is_string($_POST[$opt->name] ?? null)) {
+						continue;
+					}
+					$optval = trim(str_replace(array("\r\n", "\r"), "\n", $_POST[$opt->name]));
+					optionSave($opt->name, $optval, $opt->opttype, $this->title, HEAD_CODE_MAX);
+					continue;
+				} elseif ($opt->type == 'logo') {
+					// A full http(s) URL as typed (its & stays &), or the name of a file in /hlstatsimg/. Empty: HLstatsZ's
+					$optval = trim((string) ($_POST[$opt->name] ?? ''));
+					$what = strip_tags(explode('<br', $opt->title)[0]);
+					if ($optval !== '' && preg_match('/^https?:\/\//i', $optval)) {
+						if (!filter_var($optval, FILTER_VALIDATE_URL) || preg_match('/["\'<>\s]/', $optval)) {
+							message('warning', "$this->title: $what: not a valid URL, it was left as it was.");
+							continue;
+						}
+					} elseif ($optval !== '') {
+						$optval = basename(str_replace('\\', '/', $optval));
+						if (!preg_match('/^[A-Za-z0-9._\- ]+\.(png|jpe?g|gif|svg|webp|avif)$/i', $optval)) {
+							message('warning', "$this->title: $what: an image file name (.png, .jpg, .gif, .svg, .webp) or a full URL, it was left as it was.");
+							continue;
+						}
+						if (!is_file(IMAGE_PATH . '/' . $optval)) {
+							message('warning', "$this->title: $what: <strong>" . htmlspecialchars($optval) . '</strong> is not in /hlstatsimg/ yet: the HLstatsZ logo shows until it is.');
+						}
+					}
 				} elseif (($this->title == 'Fonts') || ($this->title == 'General') || str_contains($this->title, 'Links')) {
 					// as typed (the links of the menu at the top and of the footer: valid_request() would make & &amp;)
 					$optval = (string) ($_POST[$opt->name] ?? '');
@@ -103,13 +138,19 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 	}
 
 	// An option's value: its row updated, or added when the install or an update did not create it (who reads it as
-	// install.sql has it). 128 characters at most (hlstats_Options.value): a longer one is left as it was
-	function optionSave($name, $value, $opttype = 2, $title = '')
+	// install.sql has it). $max characters at most: 128, as hlstats_Options.value took them before update 94, Code in
+	// <head> HEAD_CODE_MAX. A longer one is left as it was, as is one longer than the database takes yet (not cut short)
+	function optionSave($name, $value, $opttype = 2, $title = '', $max = 128)
 	{
 		global $db;
 		$value = (string) $value;
-		if (mb_strlen($value) > 128) {
-			message('warning', ($title !== '' ? $title : htmlspecialchars($name)) . ': longer than 128 characters, it was not saved.');
+		$what  = $title !== '' ? $title : htmlspecialchars($name);
+		if (mb_strlen($value) > $max) {
+			message('warning', "$what: longer than $max characters, it was not saved.");
+			return;
+		}
+		if (mb_strlen($value) > 128 && mb_strlen($value) > ($width = optionsWidth())) {
+			message('warning', "$what: not saved, the database takes $width characters until it is updated: Admin &rsaquo; Tools &rsaquo; Updater.");
 			return;
 		}
 		$value = $db->escape($value);
@@ -119,6 +160,99 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 		} else {
 			$db->query("INSERT INTO hlstats_Options (keyname, value, opttype) VALUES ('$name', '$value', " . (int) $opttype . ")");
 		}
+	}
+
+	// How many characters hlstats_Options.value takes: 128 until update 94 widens it to HEAD_CODE_MAX (text: all)
+	function optionsWidth()
+	{
+		global $db;
+		$column = $db->fetch_array($db->query("SHOW COLUMNS FROM hlstats_Options LIKE 'value'"));
+		$type   = strtolower((string) ($column['Type'] ?? ''));
+		return preg_match('/char\((\d+)\)/', $type, $width) ? (int) $width[1] : (str_contains($type, 'text') ? PHP_INT_MAX : 128);
+	}
+
+	// The site's own links of the top menu, as posted (topnav[<row>][pos|label|url|new], in the order of the rows): saved
+	// as topnav_link1_label, _url, _new, _pos, topnav_link2..., in that order, the ones of before taken away
+	// (topMenuLinks()). A row without a label and a URL is nothing; one with only one of them, a label longer than 64
+	// characters or with < > ", or a URL siteUrlOk() does not take, is left out, and the admin is told. A link without
+	// a position gets the one after the last one of the menu (the plugins' and the links'), as + does.
+	function optionTopnav()
+	{
+		global $db;
+		$links = array();
+		$warn  = array();
+		foreach (is_array($_POST['topnav'] ?? null) ? $_POST['topnav'] : array() as $row) {
+			$label = is_array($row) ? trim((string) ($row['label'] ?? '')) : '';
+			$url   = is_array($row) ? trim((string) ($row['url'] ?? '')) : '';
+			$name  = '<b>' . htmlspecialchars($label !== '' ? $label : $url) . '</b>';
+			if ($label === '' && $url === '') {
+				continue;
+			} elseif ($label === '' || $url === '') {
+				$warn[] = "$name has no " . ($label === '' ? 'label' : 'URL');
+			} elseif (mb_strlen($label) > 64 || preg_match('/[<>"]/', $label)) {
+				$warn[] = "$name: a label is 64 characters at most, without &lt; &gt; or quotes";
+			} elseif (!siteUrlOk($url)) {
+				$warn[] = "$name: its URL is a full address (https://&hellip;) or one on this site (/forum/), without spaces or quotes, 128 characters at most";
+			} elseif (count($links) >= TOPMENU_LINKS) {
+				$warn[] = "$name: " . TOPMENU_LINKS . ' links at most';
+			} else {
+				$pos     = filter_var($row['pos'] ?? '', FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => TOPMENU_LAST)));
+				$links[] = array('label' => $label, 'url' => $url, 'new' => empty($row['new']) ? '0' : '1', 'pos' => $pos === false ? 0 : $pos);
+			}
+		}
+		$last = 0;
+		foreach (array_merge(array_map('pluginMenuOrder', pluginsInMenu()), array_column($links, 'pos')) as $pos) {
+			$last = max($last, $pos);
+		}
+		foreach ($links as $i => $link) {
+			if (!$link['pos']) {
+				$links[$i]['pos'] = $last = min($last + 1, TOPMENU_LAST);
+			}
+		}
+		$db->query("DELETE FROM hlstats_Options WHERE keyname LIKE 'topnav\\_link%'");
+		foreach ($links as $i => $link) {
+			foreach ($link as $key => $value) {
+				$db->query("INSERT INTO hlstats_Options (keyname, value, opttype) VALUES ('topnav_link" . ($i + 1) . "_$key', '" . $db->escape((string) $value) . "', 2)");
+			}
+		}
+		if ($warn) {
+			message('warning', 'Top Menu Links: left out, ' . implode('; ', $warn) . '.');
+		}
+	}
+
+	// The rows of the site's own links of the top menu, as saved: position, label, URL and new window, a button to take
+	// one away; + adds one (up to TOPMENU_LINKS), at the position after the last one. Under them the menu they make with
+	// STATS and the links of the plugins (their positions are on their cards in Manage Plugins), as they are typed (the
+	// script at the end).
+	function optionTopnavDraw()
+	{
+		global $optiondata;
+		$h    = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
+		$row  = fn($i, $link) => '<div class="hlstats-topnav-row">'
+			. '<input type="number" name="topnav[' . $i . '][pos]" value="' . ($link['pos'] ?: '') . '" min="1" max="' . TOPMENU_LAST . '" aria-label="Position">'
+			. '<input type="text" name="topnav[' . $i . '][label]" value="' . $h($link['label']) . '" maxlength="64" placeholder="Label, or a key: link.donate" aria-label="Label">'
+			. '<input type="text" name="topnav[' . $i . '][url]" value="' . $h($link['url']) . '" maxlength="128" placeholder="https://&hellip; or /forum/" aria-label="URL" spellcheck="false">'
+			. '<label class="hlstats-switch"><input type="checkbox" name="topnav[' . $i . '][new]" value="1"' . ($link['new'] ? ' checked' : '') . '>'
+			. '<span class="hlstats-switch-ui"></span>New window</label>'
+			. '<button type="button" class="hlstats-btn is-small is-danger" data-topnav-remove aria-label="Take this link away">&times;</button></div>';
+		$plugins = array();
+		foreach (pluginsInMenu() as $plugin) {
+			$plugins[] = array('label' => pluginNavLabel($plugin), 'pos' => pluginMenuOrder($plugin));
+		}
+		echo '<div class="hlstats-topnav-links" id="opt_topnav" data-max="' . TOPMENU_LINKS . '" data-last="' . TOPMENU_LAST . '" data-stats="' . $h(t('nav.contents')) . '" data-plugins="' . $h(json_encode($plugins)) . '">'
+			. '<div class="hlstats-topnav-head" aria-hidden="true"><span>Position</span><span>Label</span><span>URL</span></div>'
+			. '<div class="hlstats-topnav-rows">';
+		// In the order of the menu (usort keeps the order of their numbers at the same position), those without one last
+		$links = topMenuLinks($optiondata);
+		usort($links, fn($a, $b) => ($a['pos'] ?: TOPMENU_LAST + 1) <=> ($b['pos'] ?: TOPMENU_LAST + 1));
+		foreach ($links as $i => $link) {
+			echo $row($i, $link);
+		}
+		echo '</div><template>' . $row('__row__', array('pos' => 0, 'label' => '', 'url' => '', 'new' => true)) . '</template>'
+			. '<div class="hlstats-topnav-foot"><button type="button" class="hlstats-btn is-small" data-topnav-add>+ Add a link</button>'
+			. '<span class="hlstats-topnav-count"></span></div>'
+			. '<div class="hlstats-topnav-preview"><span class="hlstats-topnav-preview-title">The menu</span> <span class="hlstats-topnav-menu"></span></div>'
+			. '</div>';
 	}
 
 	// The schedule of the seasonal themes (option season_<name>: on|first day|last day). A day that is the theme's own
@@ -226,7 +360,24 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 		function draw()
 		{
 			global $g_options, $optiondata, $db;
-			
+
+			// The site's own links of the top menu: their rows under the title, the whole width
+			if ($this->type == 'topnav') {
+				echo '<tr><td class="hlstats-main-task left hlstats-topnav-cell" colspan="2">' . $this->title;
+				optionTopnavDraw();
+				echo '</td></tr>';
+				return;
+			}
+			// The site's own scripts and meta tags: the code as saved, the whole width under the title
+			if ($this->type == 'head') {
+				$example = "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-…\" crossorigin=\"anonymous\"></script>\n"
+					. "<meta name=\"google-site-verification\" content=\"…\">";
+				echo '<tr><td class="hlstats-main-task left hlstats-head-cell" colspan="2">' . $this->title
+					. "<textarea name=\"$this->name\" id=\"opt_$this->name\" class=\"hlstats-head-code\" rows=\"8\" maxlength=\"" . HEAD_CODE_MAX . '"'
+					. ' spellcheck="false" autocomplete="off" aria-label="Code in &lt;head&gt;" placeholder="' . htmlspecialchars($example) . '">'
+					. htmlspecialchars($optiondata[$this->name] ?? '') . '</textarea></td></tr>';
+				return;
+			}
 ?>
 					<tr>
 						<td class="hlstats-main-task left">
@@ -246,6 +397,18 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 					foreach (themeList() as $e => $ename) {
 						$sel = ($e == optionTheme()) ? ' selected="selected"' : '';
 						echo "<option value=\"$e\"$sel>$ename</option>";
+					}
+					echo '</select>';
+					break;
+
+				// The icons of the awards and ribbons: of each game (empty), or one set for every game (awardSets())
+				case 'awardsets':
+					$saved = (string) ($optiondata[$this->name] ?? '');
+					echo "<select name=\"$this->name\" style=\"width: 100%\">";
+					echo '<option value="">Game folders</option>';
+					foreach (awardSets() as $set) {
+						$sel = ($set === $saved) ? ' selected="selected"' : '';
+						echo '<option value="' . htmlspecialchars($set) . "\"$sel> " . htmlspecialchars($set) . '</option>';
 					}
 					echo '</select>';
 					break;
@@ -347,6 +510,18 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 					echo '</div>';
 					break;
 
+				// The site's own logo: a file in /hlstatsimg/ or a full URL, and what it shows (siteLogo(), as the header has it)
+				case 'logo':
+					$value = html_entity_decode((string) ($optiondata[$this->name] ?? ''), ENT_QUOTES);
+					echo "<input type=\"text\" name=\"$this->name\" id=\"opt_$this->name\" value=\"" . htmlspecialchars($value, ENT_QUOTES)
+						. '" maxlength="128" placeholder="HLstatsZ logo" />';
+					$src = siteLogo($this->name, $value);
+					echo '<div class="hlstats-logo-preview">'
+						. ($src !== '' ? '<img src="' . htmlspecialchars($src, ENT_QUOTES) . '" alt="" style="max-height: 45px; max-width: 100%; margin-top: 6px">'
+						               : '<span class="hlstats-name">' . ($value === '' ? 'HLstatsZ logo' : 'Not found: the HLstatsZ logo shows') . '</span>')
+						. '</div>';
+					break;
+
 				case 'select':
 					echo "<select name=\"$this->name\">";
 					$result = $db->query("SELECT `value`,`text` FROM hlstats_Options_Choices WHERE keyname='$this->name' ORDER BY isDefault desc");
@@ -382,13 +557,13 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 
 	$optiongroups = array();
 
-	// The SourceBans / AMXBans pages have their own settings (Bans > Bans Settings, bans_settings.php)
+	// The bans pages of SourceBans and AMXBans are a plugin, with their own settings (Plugins > HLZBans: where players
+	// report a player and appeal a ban too); a forum is a link of the top menu (Top Menu Links, below)
 	$optiongroups[0] = new OptionGroup('⚙️ Site Settings');
 	$optiongroups[0]->options[] = new Option('sitename', '🌐 Site Name', 'text');
 	$optiongroups[0]->options[] = new Option('siteurl', '🌐 Site URL', 'text');
 	$optiongroups[0]->options[] = new Option('nav_globalchat', '🔗 Show Chat nav-link', 'select');
 	$optiongroups[0]->options[] = new Option('nav_cheaters', '🔗 Show Banned Players nav-link', 'select');
-	$optiongroups[0]->options[] = new Option('forum_address', '🔗 Forum URL<br />Enter the relative or full path to your forum/message board, if you have one. Ex: http://www.yoursite.com/forum/ or /forum/', 'text');
 	$optiongroups[0]->options[] = new Option('map_dlurl', '🔗 Map Download URL<br /><span class="hlstats-name">%GAME%</span> = gamecode (optional sub folder).<br>https://yoursite.com/fastdl/%GAME%/ &rarr; https://yoursite.com/fastdl/tf2/<br> Leave blank to suppress download link.', 'text');
 	$optiongroups[0]->options[] = new Option('sigbackground', '🏛️ Default accent color of the forum signature<br />The card shows the banner art of the game; the accent is the color of the rank. Random: one of the 11, picked each time the card is drawn', 'accent');
 	
@@ -402,18 +577,21 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 	$optiongroups[30]->options[] = new Option('seasons', '📅 Seasonal theme days<br />Its first and last day, every year (how to write them: below). A theme switched off is left out of <strong>By date</strong>. When two have the same day, the one that began last shows (the shorter one when they began the same day), then the other one again until its last day', 'seasons');
 	$optiongroups[30]->options[] = new Option('bannerdisplay', '🖼️ Show Banner', 'select');
 	$optiongroups[30]->options[] = new Option('bannerfile', '🖼️ Banner file name (in /hlstatsimg/) or full banner URL', 'text');
-	$optiongroups[30]->options[] = new Option('chart', '📈 Charting Library Options<br />⚠️ pChart (deprecated)<br />&rarr; Chart.js (charting library for the modern web)', 'select');
 	$optiongroups[30]->options[] = new Option('show_server_load_image', '📈 Show load summaries from all monitored servers', 'select');
 	$optiongroups[30]->options[] = new Option('display_gamelist', '🎮 Enable the game list navigation from the sub-menu navigation.', 'select');
 	$optiongroups[30]->options[] = new Option('slider', '🎮 Collapse server for each game (only affects games with more than one server)', 'select');
+	$optiongroups[30]->options[] = new Option('award_icons', '🏅 Award icons<br />The icons of the awards and ribbons. <strong>Game folders</strong>: each game has its own, in <span class="hlstats-name">/hlstatsimg/games/&lt;game&gt;/</span>. A <strong>set</strong>: one design for every game, a folder of <span class="hlstats-name">/hlstatsimg/awards/</span> with its <span class="hlstats-name">dawards/</span>, <span class="hlstats-name">gawards/</span> and <span class="hlstats-name">ribbons/</span>; an award the set has no icon for keeps the one of its game', 'awardsets');
 	$optiongroups[30]->options[] = new Option('gamehome_show_awards', '🏆 Show daily award winners on Game Frontpage', 'select');
 
-	// The site's own links in the menu at the top, after Forum (header.php)
+	// The site's own logos instead of HLstatsZ's (header.php, footer.php, siteLogo())
+	$optiongroups[33] = new OptionGroup('🖼️ Logos');
+	$optiongroups[33]->options[] = new Option('logo_top', '🖼️ Top logo<br />Instead of the HLstatsZ logo at the top left. A file name in <span class="hlstats-name">/hlstatsimg/</span> (<strong>mylogo.png</strong>) or a full URL (<strong>https://...</strong>). Shown 45px high at most (320px wide). Empty: the HLstatsZ logo', 'text');
+	$optiongroups[33]->options[] = new Option('logo_top_mark', '📱 Top logo on narrow screens<br />Shown instead of the top logo on screens 600px wide or less, 36px high at most: a square icon fits best. Empty: the top logo above, scaled down (the HLstatsZ mark when the top logo is HLstatsZ\'s)', 'text');
+	$optiongroups[33]->options[] = new Option('logo_footer', '🖼️ Footer logo<br />Instead of the HLZ logo at the bottom left, 45px high at most (240px wide). Empty: the HLZ logo', 'text');
+
+	// The site's own links in the menu at the top, among the plugins' by their positions (topMenu(), header.php)
 	$optiongroups[32] = new OptionGroup('🔗 Top Menu Links');
-	$optiongroups[32]->options[] = new Option('topnav_link1_label', 'Link 1 &rarr; Label<br />In the menu at the top, after Forum: <strong>Donate</strong>, for example. A link shows when it has both a label and a URL. A label can be a translation key, shown in each visitor\'s language: <span class="hlstats-name">link.donate</span>, <span class="hlstats-name">link.rules</span>, <span class="hlstats-name">link.store</span>, <span class="hlstats-name">link.support</span>, <span class="hlstats-name">link.join</span>, <span class="hlstats-name">link.website</span>. Your own keys: <span class="hlstats-name">lang/custom/us.json</span>, <span class="hlstats-name">fr.json</span>... (an update keeps them)', 'text');
-	$optiongroups[32]->options[] = new Option('topnav_link1_url',   'Link 1 &rarr; URL', 'text');
-	$optiongroups[32]->options[] = new Option('topnav_link2_label', 'Link 2 &rarr; Label', 'text');
-	$optiongroups[32]->options[] = new Option('topnav_link2_url',   'Link 2 &rarr; URL', 'text');
+	$optiongroups[32]->options[] = new Option('topnav', 'Your own links in the menu at the top: <strong>Forum</strong>, <strong>Donate</strong>, <strong>Discord</strong>&hellip; up to ' . TOPMENU_LINKS . '. <strong>STATS</strong> is always first (0), then the links of the plugins and yours by their positions: the plugins first at the same one (their positions are on their cards in <a href="' . htmlspecialchars($g_options['scripturl'] . '?mode=admin&task=plugins') . '">Manage Plugins</a>). <strong>New window</strong>: the link opens in a new tab, for another site.<br />A label can be a translation key, shown in each visitor\'s language: <span class="hlstats-name">nav.forum</span>, <span class="hlstats-name">nav.sourcebans</span> (BANS), <span class="hlstats-name">link.donate</span>, <span class="hlstats-name">link.rules</span>, <span class="hlstats-name">link.store</span>, <span class="hlstats-name">link.support</span>, <span class="hlstats-name">link.join</span>, <span class="hlstats-name">link.website</span>. Your own keys: <span class="hlstats-name">lang/custom/us.json</span>, <span class="hlstats-name">fr.json</span>... (an update keeps them)', 'topnav');
 
 	$optiongroups[31] = new OptionGroup('🔗 Footer Links');
 	$optiongroups[31]->options[] = new Option('footer_link1_label', 'Link 1 &rarr; Label<br />A label can be a translation key, shown in each visitor\'s language: <span class="hlstats-name">link.donate</span>, <span class="hlstats-name">link.rules</span>, <span class="hlstats-name">link.store</span>, <span class="hlstats-name">link.support</span>, <span class="hlstats-name">link.join</span>, <span class="hlstats-name">link.website</span>. Your own keys: <span class="hlstats-name">lang/custom/us.json</span>, <span class="hlstats-name">fr.json</span>... (an update keeps them)', 'text');
@@ -422,6 +600,10 @@ message("warning","Options with an asterisk (*) beside them require a restart of
 	$optiongroups[31]->options[] = new Option('footer_link2_url',   'Link 2 &rarr; URL', 'text');
 	$optiongroups[31]->options[] = new Option('footer_link3_label', 'Link 3 &rarr; Label', 'text');
 	$optiongroups[31]->options[] = new Option('footer_link3_url',   'Link 3 &rarr; URL', 'text');
+
+	// The site's own scripts and meta tags, in the <head> of its pages (header.php)
+	$optiongroups[34] = new OptionGroup('📜 Code in &lt;head&gt;');
+	$optiongroups[34]->options[] = new Option('head_code', 'Your own scripts and meta tags, added as they are to the &lt;head&gt; of every page of the site: <strong>Google AdSense</strong>, <strong>Google Analytics</strong>, a site verification&hellip; An update of HLstatsZ replaces <span class="hlstats-name">pages/header.php</span>, not this. They are left out of the admin panel, so a mistake here can always be fixed. On the site they run for every visitor: only code you trust. ' . HEAD_CODE_MAX . ' characters at most', 'head');
 
 	$optiongroups[35] = new OptionGroup('🌍 GeoIP data & OpenStreetMap settings');
 	$optiongroups[35]->options[] = new Option('show_google_map', '🗺️ Show World Map (OpenStreetMap)', 'select');
@@ -502,6 +684,53 @@ message("warning","Options with an asterisk (*) beside them require a restart of
     const dimSeasons = () => seasons?.classList.toggle('is-off', seasonal.value !== '');
     seasonal?.addEventListener('change', dimSeasons);
     if (seasonal) dimSeasons();
+
+    // Top Menu Links: + adds a row (up to data-max) at the position after the last one, × takes one away. Under them
+    // the menu they make, as the header shows it: STATS, then by position, the plugins first at the same one (topMenu())
+    const topnav = document.getElementById('opt_topnav');
+    if (topnav) {
+        const rows    = topnav.querySelector('.hlstats-topnav-rows');
+        const add     = topnav.querySelector('[data-topnav-add]');
+        const max     = +topnav.dataset.max;
+        const last    = +topnav.dataset.last;
+        const plugins = JSON.parse(topnav.dataset.plugins || '[]');
+        const html    = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const field   = (row, name) => row.querySelector(`[name$="[${name}]"]`);
+        const item    = (pos, label, cls) => `<span class="hlstats-topnav-item${cls}"><b>${pos}</b>${html(label)}</span>`;
+        let   added   = 0;
+        const draw = () => {
+            const links = [...rows.children].map(row => ({
+                label: field(row, 'label').value.trim(),
+                url:   field(row, 'url').value.trim(),
+                pos:   parseInt(field(row, 'pos').value, 10),
+            })).filter(link => link.label && link.url);
+            const at   = entry => entry.pos >= 1 && entry.pos <= last ? entry.pos : last + 1;
+            // (sort keeps the order of the ones it finds equal: the plugins, then the links)
+            const menu = plugins.map(p => ({ label: p.label, pos: p.pos, plugin: true }))
+                .concat(links.map(link => ({ label: t(link.label), pos: link.pos, plugin: false })))
+                .sort((a, b) => at(a) - at(b));
+            topnav.querySelector('.hlstats-topnav-menu').innerHTML = item(0, topnav.dataset.stats, ' is-stats')
+                + menu.map(entry => item(at(entry) <= last ? entry.pos : '&ndash;', entry.label, entry.plugin ? ' is-plugin' : '')).join('');
+            topnav.querySelector('.hlstats-topnav-count').textContent = `${rows.children.length} / ${max}`;
+            add.disabled = rows.children.length >= max;
+        };
+        add.addEventListener('click', () => {
+            if (rows.children.length >= max) return;
+            rows.insertAdjacentHTML('beforeend', topnav.querySelector('template').innerHTML.replaceAll('__row__', 'new' + (++added)));
+            const taken = plugins.map(p => p.pos).concat([...rows.children].map(row => parseInt(field(row, 'pos').value, 10) || 0));
+            field(rows.lastElementChild, 'pos').value = Math.min(Math.max(0, ...taken) + 1, last);
+            field(rows.lastElementChild, 'label').focus();
+            draw();
+        });
+        rows.addEventListener('click', e => {
+            if (e.target.closest('[data-topnav-remove]')) {
+                e.target.closest('.hlstats-topnav-row').remove();
+                draw();
+            }
+        });
+        rows.addEventListener('input', draw);
+        draw();
+    }
 
     // The dates beside the themes, read by the schedule (season_days, at the top) as days are typed or a theme is
     // switched: all of them, as the days of one can change which one shows today

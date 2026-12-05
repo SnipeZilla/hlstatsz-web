@@ -16,9 +16,9 @@ For current support and updates:
 if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 
 /*
- * Imports the SQL files of sql/: install.sql (HLstatsZ, by the installer, pages/install.php) and install_sourcebans.sql
- * or install_amxbans.sql (the ban databases, by Admin > Bans > Bans Settings). They run over a connection of their
- * own, so what they set in their session (sql_mode...) stays there. An import never changes a table that was there
+ * Imports SQL files: sql/install.sql (HLstatsZ, by the installer, pages/install.php), and the ones of a plugin
+ * (install_sourcebans.sql or install_amxbans.sql: the ban databases, by Admin > Plugins > HLZBans). They run over
+ * a connection of their own, so what they set in their session (sql_mode...) stays there. An import never changes a table that was there
  * before it, and one that fails is undone: the tables it created are dropped.
  *
  * mysqli throws on errors since PHP 8.1: every call is caught here and gives (error number, message) instead.

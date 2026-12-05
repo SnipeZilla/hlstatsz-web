@@ -1,0 +1,7 @@
+/*
+ * Loaded on the page of the plugin, and in the admin panel while the plugin is on. Start every name with the name of
+ * the plugin: the sheet shares the page with the site's own.
+ */
+.example p { margin: 10px 2px 16px; line-height: 1.5; }
+.example td.example-rank { width: 48px; opacity: .65; }
+.example-form { display: flex; align-items: center; gap: 12px; margin: 16px 2px; }

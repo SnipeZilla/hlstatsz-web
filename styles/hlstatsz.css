@@ -196,6 +196,8 @@ h1, h2, h3{
   margin: 15px 0;
 }
 
+.date-time { font-family: 'Courier New', monospace; }
+
 input, textarea, select, [contenteditable="true"] { caret-color: auto; }
 [tabindex="-1"]:focus { outline: none; }
 
@@ -541,6 +543,7 @@ a.hlstats-chip:not(.green, .orange, .red):hover,
 .hlstats-chip.is-mono{
   padding-right: 3px;
   font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow: hidden;
 }
 .hlstats-chip:is(.green, .orange, .red){ background: color-mix(in srgb, currentColor 14%, transparent); }
 a.hlstats-chip:is(.green, .orange, .red):hover{ background: color-mix(in srgb, currentColor 26%, transparent); }
@@ -645,9 +648,39 @@ a.hlstats-chip:is(.green, .orange, .red):hover{ background: color-mix(in srgb, c
   height: 36px;
 }
 
-/* The hamburger of the top menu, with the links that do not fit beside the first 3 on a narrow screen (header.php):
-   hidden until then, as its links are in the bar */
+/* The site's own logos */
+.hlstats-brand.is-custom img{
+  display: block;
+  height: auto;
+  max-height: 45px;
+  max-width: 320px;
+  width: auto;
+}
+.hlstats-brand-mark.is-custom img{
+  display: block;
+  height: auto;
+  max-height: 36px;
+  max-width: 160px;
+  width: auto;
+}
+.hlstats-footer-logo.is-custom{ display: inline-flex; align-items: center; }
+.hlstats-footer-logo.is-custom img{
+  display: block;
+  height: auto;
+  max-height: 45px;
+  max-width: 240px;
+  width: auto;
+}
+
+/* The hamburger of the top menu */
 .hlstats-topnav .hlstats-topnav-more{
+  display: none;
+}
+.hlstats-topnav.has-more .hlstats-topnav-more{
+  display: inline-flex;
+}
+.hlstats-topnav .hlstats-navlink.is-over,
+.hlstats-topnav-more .hlstats-dropmenu a:not(.is-over){
   display: none;
 }
 .hlstats-topnav-more .hlstats-dropbtn{
@@ -663,7 +696,12 @@ a.hlstats-chip:is(.green, .orange, .red):hover{ background: color-mix(in srgb, c
 .hlstats-topnav-more .hlstats-dropmenu{
   left: auto;
   right: 0;
-  text-align: right;
+  text-align: left;
+}
+/* hamburger next to the logo */
+.hlstats-topnav-more.is-first .hlstats-dropmenu{
+  left: 0;
+  right: auto;
 }
 
 .hlstats-topnav{
@@ -1049,7 +1087,7 @@ button.svg:hover svg{
   max-height:20px;
 }
 .hlstats-icon img{
-  height:22px;
+  height:24px;
   margin-right: 8px;
 }
 .hlstats-icon.small img{
@@ -1309,7 +1347,7 @@ input:focus::placeholder{
 .hlstats-ranking{ width:64px; }
 .hlstats-numeric{ width:96px; }
 .hlstats-main-column{ width:25%; }
-.hlstats-main-description{ width:50%; }
+.hlstats-main-description{ width:45%; }
 .hlstats-main-task{ width:50%; }
 
 th.first, td.first{ width: 32px; }
@@ -1582,6 +1620,11 @@ th:hover::after{
 .sba-card-head .hlstats-card-title{
   margin: 0;
   font-weight: 600;
+}
+/* a button of a card head (the card of a plugin on the page of a player): on the right */
+.hlstats-card-head > .hlstats-btn{
+  margin-left: auto;
+  align-self: center;
 }
 .hlstats-card-note{
   font-size: 12px;
@@ -2625,7 +2668,7 @@ th:hover::after{
   border-bottom-color: var(--header-dropmenu-bg);
 }
 
-/* Chart.js wrappers (used when $g_options['chart'] != 0) */
+/* Chart.js wrappers */
 .hlstats-chart { position: relative; width: 100%; --chart-text: var(--main-color, #c6d4df); }
 .hlstats-chart.is-loading { opacity: .6; }
 .hlstats-chart-canvas { position: relative; width: 100%; height: 260px; }
@@ -2651,10 +2694,6 @@ th:hover::after{
 
 /* ── Responsive ── */
 .show,.show-1,.show-2,.show-3{ display:none; padding: 15px; }
-
-.responsive-task select,
-.responsive-task input,
-.responsive-task select options{ width:100%; }
 
 @media (max-width: 1150px){
   .responsive-table { overflow-x: auto; }
@@ -2774,14 +2813,13 @@ th:hover::after{
 
   .hlstats-brand{ display: none; }
   .hlstats-brand-mark{ display: inline-flex; }
-  .hlstats-topnav{ flex-wrap: nowrap; gap: 8px; }
-  .hlstats-topnav .hlstats-navlink-more{ display: none; }
-  .hlstats-topnav .hlstats-topnav-more{ display: inline-flex; }
+  .hlstats-topnav{ gap: 12px; }
   .hlstats-game-dropdown .hlstats-game-link{ display: none; }
   .hlstats-game-dropdown .hlstats-dropbtn.hlstats-game-btn .hlstats-game-hamburger{ display: inline; }
   .hlstats-game-dropdown.has-games .hlstats-dropbtn.hlstats-game-btn .hlstats-server,
   .hlstats-game-dropdown.has-games .hlstats-dropbtn.hlstats-game-btn .caret{ display: none; }
-  .hlstats-topnav a{font-size: 14px;}
+  .hlstats-topnav a{font-size: 15px;}
+  .hlstats-subnav > .hlstats-dropdown:not(.hlstats-game-dropdown) .hlstats-dropmenu{ left: auto; right: 0; }
 
   #map { height: 240px; }
   .hlstats-map-row{ padding: 2px 0; }
@@ -2793,337 +2831,6 @@ th:hover::after{
   .hlstats-lang{ max-width: 160px; }
 }
 
-
-/* =======================
-   SourceBans
-   ======================= */
-
-/* Hint under the options of the header search on the SourceBans pages */
-.sb-search-hint{
-  max-width: 260px;
-  margin: 10px 0 0;
-  font-size: 12px;
-  opacity: .7;
-}
-
-.sb-more{
-  margin-left: auto;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.sb-more:hover{ color: var(--a-color-hover); }
-.sb-empty{
-  margin: 6px 0;
-  font-style: italic;
-  opacity: .7;
-}
-
-/* Ban history columns: the scale stays, the columns scroll sideways when they do not fit */
-.sb-chart{
-  display: flex;
-  align-items: flex-start;
-  --sb-top: 18px;      /* room for the value above the highest column */
-  --sb-col: 30px;      /* narrowest column */
-}
-.sb-chart.is-year{ --sb-col: 40px; }
-.sb-chart.is-day{ --sb-col: 22px; }
-.sb-chart-y{
-  position: relative;
-  flex: none;
-  width: 40px;
-  height: 150px;
-  margin-top: var(--sb-top);
-}
-.sb-chart-y span{
-  position: absolute;
-  right: 8px;
-  transform: translateY(50%);
-  font-size: 11px;
-  opacity: .6;
-}
-.sb-chart-scroll{
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-.sb-chart-inner{
-  flex: 1 0 auto;
-  min-width: calc(var(--sb-cols) * var(--sb-col));
-  padding: var(--sb-top) 4px 4px 0;
-}
-/* The whole history opens on its latest columns: a reversed row starts scrolled to its end */
-.sb-chart.is-latest .sb-chart-scroll{
-  display: flex;
-  flex-direction: row-reverse;
-}
-.sb-chart-plot{
-  position: relative;
-  height: 150px;
-}
-.sb-chart-grid{
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: var(--table-td-border-bottom);
-}
-.sb-chart-cols{
-  position: absolute;
-  inset: 0;
-  display: flex;
-}
-.sb-chart-col{
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  height: auto;
-  margin: 0;
-  padding: 0;
-  align-items: flex-end;
-  justify-content: center;
-  border: 0;
-  border-radius: 4px 4px 0 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-.sb-chart-col:hover{ background: var(--table-td-bg-hover); }
-button.sb-chart-col{ cursor: zoom-in; }   /* a column that opens its months or days */
-button.sb-chart-col:hover{ filter: none; }
-button.sb-chart-col:focus-visible{
-  outline: 2px solid var(--input-border-color-focus);
-  outline-offset: -2px;
-}
-.sb-chart-col i{
-  display: block;
-  width: min(24px, 60%);
-  background: var(--button-bg);
-  border-radius: 4px 4px 0 0;
-}
-.sb-chart-col:hover i{ filter: brightness(1.15); }
-.sb-chart-value{
-  position: absolute;
-  left: 0;
-  right: 0;
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-}
-.sb-chart-x{
-  display: flex;
-  margin-top: 6px;
-}
-.sb-chart-x span{
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: 11px;
-  text-align: center;
-  white-space: nowrap;
-  opacity: .7;
-}
-/* Right of the ban history head: what a click on a column does, then Reset once zoomed in;
-   under the title when they do not fit, Reset under the hint on the narrowest screens */
-.sb-chart-tools{
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin-left: auto;
-}
-.sb-chart-hint{
-  font-size: 12px;
-  opacity: .65;
-  text-wrap: balance;   /* two even lines on the narrowest screens */
-}
-
-/* Latest bans and comm blocks */
-.sb-list{
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sb-item{
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 6px;
-}
-.sb-item + .sb-item{ border-top: var(--table-td-border-bottom); }
-.sb-item:hover{ background: var(--table-td-bg-hover); }
-.sb-item-icon{
-  flex: none;
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-}
-.sb-item-main{
-  flex: 1;
-  min-width: 0;
-}
-.sb-item-name{
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.sb-item-name .hlstats-flag img{
-  display: block;
-  max-height: 14px;
-}
-.sb-item-name .hlstats-name,
-.sb-item-note{
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sb-item-sub{
-  display: flex;
-  min-width: 0;
-  margin-top: 1px;
-  font-size: 12px;
-  opacity: .7;
-}
-.sb-item-sub time{ flex: none; }
-.sb-item-note{ min-width: 0; }
-.sb-item-note::before{
-  content: "\00B7";
-  margin: 0 6px;
-}
-.sb-item-note.is-empty{ font-style: italic; }
-
-/* Recent activity: bans, comm blocks and blocked joins side by side (bans alone with AMXBans alone) */
-.hlstats-cards-grid.sb-latest{
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-}
-.hlstats-cards-grid.sb-latest.is-pair{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hlstats-cards-grid.sb-latest.is-single{ grid-template-columns: minmax(0, 1fr); }
-/* opening a player in one card must not stretch the others */
-.hlstats-cards-grid.sb-latest > .hlstats-card{ height: auto; }
-
-/* Comm type (mute, gag) */
-.sb-type{
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-  opacity: .85;
-}
-.sb-item-icon .sb-type{
-  width: 22px;
-  height: 22px;
-}
-.sb-type svg{
-  width: 100%;
-  height: 100%;
-}
-
-
-.sb-muted{ opacity: .65; }
-
-/* Rows that open their details (bans, comms) or their players (servers, for admins), with the row under them:
-   the zebra rows skip that details row and the arrow turns (see the Table section) */
-.sb-expand,
-.sba-server{ cursor: pointer; }
-.sb-open{ color: inherit; }
-.sb-open:hover{ text-decoration: underline; }
-.sb-item.is-open,
-.hlstats-contents table tbody tr.is-open > td{ background: var(--table-td-bg-hover); }
-/* only its own cell: the players table of a server has its own rows */
-.hlstats-contents table tbody tr.sb-details-row > td{
-  padding: 0;
-  background: var(--card-section-bg);
-}
-.sb-list > .sb-details-row{
-  padding: 0 6px 8px;
-  background: var(--table-td-bg-hover);
-}
-
-/* Details panel and page */
-.sb-details{
-  padding: 12px 14px;
-  text-align: left;
-}
-.sb-details.is-loading{ opacity: .6; }
-.sb-list .sb-details{ padding: 8px 4px 4px 32px; }
-.sb-fields{
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px 24px;
-}
-.sb-field{ min-width: 0; }
-.sb-field.is-wide{ grid-column: 1 / -1; }
-.sb-field-label{
-  margin-bottom: 2px;
-  font-size: 12px;
-  opacity: .65;
-}
-/* narrow dashboard cards: one "label  value" line per field */
-.sb-list .sb-fields{
-  grid-template-columns: 1fr;
-  gap: 5px;
-}
-.sb-list .sb-field{
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-}
-.sb-list .sb-field-label{ margin: 0; }
-.sb-field-value{
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.sb-field-value a{ text-decoration: underline; }
-.sb-field-value .sb-type{
-  width: 16px;
-  height: 16px;
-  vertical-align: -3px;
-}
-.sb-field-icon{
-  height: 16px;
-  margin-right: 6px;
-  vertical-align: -3px;
-}
-.sb-details-note{ margin: 10px 0 0; font-size: 12px; opacity: .6; }
-/* "Your status" card of the bans dashboard: a dot says it (green all good, red a ban or block on you), then the links.
-   Between the tiles and the chart: the 15px the tiles grid keeps above it, the same below */
-.sb-record{ margin-bottom: 15px; }
-.sb-record-state{ display: flex; align-items: baseline; gap: 9px; margin: 2px 0 12px; font-size: 14px; }
-.sb-record-state::before{ content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .4; }
-.sb-record-state.is-good::before{ background: var(--green); opacity: 1; }
-.sb-record-state.is-bad::before{ background: var(--red); opacity: 1; }
-.sb-record-state .sb-muted{ margin-left: 6px; }
-.sb-record .sb-list{ margin-bottom: 12px; }
-.sb-record-actions{ display: flex; flex-wrap: wrap; gap: 8px; }
-/* where an active ban or block is appealed (Bans settings of the HLstatsZ admin) */
-.sb-details-appeal{ margin: 10px 0 0; font-size: 13px; }
-.sb-details-appeal a{ font-weight: 600; }
-.sb-details-head{
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: var(--card-border);
-  font-size: 16px;
-}
-.sb-details-head .hlstats-flag img{ display: block; }
-.sb-details-head .hlstats-name{
-  min-width: 0;
-  margin-right: auto;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 1049px){
-  .hlstats-cards-grid.sb-latest{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hlstats-cards-grid.sb-latest > :nth-child(3){ grid-column: 1 / -1; }
-}
-@media (max-width: 705px){
-  .hlstats-cards-grid.sb-latest,
-  .hlstats-cards-grid.sb-latest.is-pair{ grid-template-columns: minmax(0, 1fr); }
-}
+/* Where a ban is appealed, on the Banned Players page (HLstats Settings: Appeal a ban) */
+.hlstats-appeal{ margin: 10px 0 0; font-size: 13px; }
+.hlstats-appeal a{ font-weight: 600; }

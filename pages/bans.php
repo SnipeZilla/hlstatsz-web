@@ -93,8 +93,12 @@ if (!is_ajax()) {
 ?>
 
 <?php printSectionTitle(t('title.bans')); ?>
-<?php if (trim((string) ($g_options['appeal_url'] ?? '')) !== ''): // on the forum or Discord (Bans settings) ?>
-<p class="sb-details-appeal"><a href="<?= htmlspecialchars(trim($g_options['appeal_url'])) ?>" target="_blank" rel="noopener"><?= t('sb.appeal') ?> &#8599;</a></p>
+<?php
+// Where players appeal a ban, on the forum or Discord: a setting of the bans plugin (HLZBans), while it is on
+$appealUrl = pluginIsOn('hlzbans') && ($bansPlugin = pluginLoad('hlzbans')) ? trim((string) pluginSetting($bansPlugin, 'appeal_url')) : '';
+?>
+<?php if ($appealUrl !== ''): ?>
+<p class="hlstats-appeal"><a href="<?= htmlspecialchars($appealUrl) ?>" target="_blank" rel="noopener"><?= t('bans.appeal') ?> &#8599;</a></p>
 <?php endif; ?>
 
 
@@ -155,7 +159,7 @@ echo '
                 <td class="nowrap hide-2">'.$res['hpk'].'</td>
                 <td class="nowrap hide-2">'.($res['acc']*100).'%</td>
                 <td class="nowrap hide">'.$time.'</td>
-                <td class="nowrap hide">'.str_replace(" ","<br>@",$res['ban_date']).'</td>
+                <td class="date-time hide">'.htmlspecialchars($res['ban_date']).'</td>
             </tr>';
         }
 

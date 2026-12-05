@@ -929,7 +929,7 @@ function checkVersion() {
 
     global $db, $g_options;
     $needsupdate = false;
-    $web = '2.14';
+    $web = '3.00';
     $webversion = $web.'.'.$g_options['dbversion'];
     if (isset($g_options['webversion']) && ($g_options['webversion'] != $webversion)) {
         $db->query("UPDATE hlstats_Options SET `value` = '$webversion' WHERE `keyname` = 'webversion'");
@@ -1112,14 +1112,13 @@ $adminTaskTitles = array(
 	'awards_plyractions' => 'Plyr Action Awards',
 	'awards_plyrplyractions' => 'PlyrPlyr Awards',
 	'awards_plyrplyractions_victim' => 'PlyrPlyr Awards (Victim)',
+	'awards_plugins' => 'Plugin Awards',
 	'ranks' => 'Ranks',
 	'ribbons' => 'Ribbons',
 	'tools_updater' => 'DB Updater',
 	'updater' => 'DB Updater',
 	'tools_perlcontrol' => 'Daemon Control',
 	'tools_rcon' => 'RCON console',
-	'tools_amxadmins' => 'AMXBans',
-	'bans_settings' => 'Bans Settings',
 	'tools_editdetails' => 'Edit Player or Clan Details',
 	'tools_editdetails_player' => 'Edit Player Details',
 	'tools_editdetails_clan' => 'Edit Clan Details',
@@ -1131,7 +1130,21 @@ $adminTaskTitles = array(
 	'tools_resetdbcollations' => 'Reset DB Collations',
 	'tools_fixencoding' => 'Repair Double-Encoded Text',
 	'tools_settings_copy' => 'Duplicate Game Settings',
+	'tools_awardimages' => 'Missing Award Images',
 );
+// The plugins of the website (includes/plugins.php), when there is a folder of one: their page of the panel, and for
+// each one that is on its settings (its admin.php, the task plugin_<mode>). For an admin of all of HLstatsZ.
+$adminPlugins     = array();
+$adminPluginsMenu = $auth->userdata['acclevel'] >= 100 && (pluginsAll() || pluginProblems());
+if ($adminPluginsMenu) {
+	$adminTaskTitles['plugins'] = 'Manage Plugins';
+	foreach (pluginsOn() as $adminPlugin) {
+		if (pluginFile($adminPlugin, 'admin.php')) {
+			$adminPlugins[$adminPlugin['mode']] = $adminPlugin;
+			$adminTaskTitles['plugin_' . $adminPlugin['mode']] = $adminPlugin['name'];
+		}
+	}
+}
 $task = (object) array(
 	'title' => isset($adminTaskTitles[$selTask]) ? $adminTaskTitles[$selTask] : ucwords(str_replace('_', ' ', $selTask))
 );
@@ -1144,12 +1157,38 @@ if (!is_ajax() && $selTask === 'tools_backup' && isset($_POST['backup_token'])) 
 
 if (is_ajax() && !empty($_GET['task'])) {
     $taskCode = preg_replace('/[^a-zA-Z0-9_]/', '', $_GET['task']);
-    if (file_exists(PAGE_PATH . '/admintasks/' . $taskCode . '.php')) {
+    $taskFile = PAGE_PATH . '/admintasks/' . $taskCode . '.php';
+    // The settings of a plugin: its admin.php. A form posted without the token of the plugins is not one of its page.
+    $plugin   = strncmp($taskCode, 'plugin_', 7) === 0 ? ($adminPlugins[substr($taskCode, 7)] ?? null) : null;
+    if ($plugin) {
+        $taskFile = pluginFile($plugin, 'admin.php');
+    }
+    if (is_string($taskFile) && file_exists($taskFile)) {
         $gamecode = !empty($_GET['game']) ? valid_request($_GET['game'], false) : $game;
         $game     = $gamecode;
 
         ob_start();
-        include PAGE_PATH . '/admintasks/' . $taskCode . '.php';
+        if ($plugin) {
+            $pluginLevel = ob_get_level();
+            try {
+                if ($_POST && !pluginTokenOk()) {
+                    $_POST = array();
+                    message('warning', 'This form has expired. Open the page again.');
+                }
+                // How its side on the daemon is doing, for a plugin that has one (plugin.json: "daemon")
+                foreach (pluginDaemonWarnings($plugin) as $pluginWarning) {
+                    message('warning', $pluginWarning);
+                }
+                include $taskFile;
+            } catch (\Throwable $e) {
+                while (ob_get_level() > $pluginLevel) ob_end_clean();
+                ob_clean();
+                pluginFailed($plugin, $e, 'admin.php');
+                message('warning', '<b>' . htmlspecialchars($plugin['name']) . '</b>: its settings cannot be shown. admin.php, line ' . $e->getLine() . ': ' . htmlspecialchars($e->getMessage()));
+            }
+        } else {
+            include $taskFile;
+        }
         $content = ob_get_clean();
 
         if (stripos($content, '<form') === false) {
@@ -1157,6 +1196,9 @@ if (is_ajax() && !empty($_GET['task'])) {
                 . '?mode=admin&task=' . urlencode($taskCode)
                 . (!empty($gamecode) ? '&game=' . urlencode($gamecode) : ''));
             echo '<form method="post" action="' . $formAction . '">';
+            if ($plugin) {
+                echo '<input type="hidden" name="plugin_token" value="' . pluginToken() . '">';
+            }
             echo $content;
             echo '</form>';
         } else {
@@ -1223,6 +1265,7 @@ $result = $db->query("
               <li><a href="#" class="hlstats-admin-task" data-url="awards_plyractions"          data-game="<?= $gc ?>">Plyr Action Awards</a></li>
               <li><a href="#" class="hlstats-admin-task" data-url="awards_plyrplyractions"      data-game="<?= $gc ?>">PlyrPlyr Awards</a></li>
               <li><a href="#" class="hlstats-admin-task" data-url="awards_plyrplyractions_victim" data-game="<?= $gc ?>">PlyrPlyr Awards (Victim)</a></li>
+              <li><a href="#" class="hlstats-admin-task" data-url="awards_plugins"              data-game="<?= $gc ?>">Plugin Awards</a></li>
               <li><a href="#" class="hlstats-admin-task" data-url="ranks"      data-game="<?= $gc ?>">Ranks</a></li>
               <li><a href="#" class="hlstats-admin-task" data-url="ribbons"    data-game="<?= $gc ?>">Ribbons</a></li>
             </ul>
@@ -1231,15 +1274,17 @@ $result = $db->query("
         </ul>
       </li>
 
+<?php if ($adminPluginsMenu): ?>
       <li>
-        <a href="#bans" class="hlstats-admin-task" data-url="">Bans</a>
+        <a href="#plugins" class="hlstats-admin-task" data-url="">Plugins</a>
         <ul class="hlstats-sub-task">
-          <li><a href="#" class="hlstats-admin-task" data-url="bans_settings">Bans Settings</a></li>
-          <?php if (defined('DB_AMXNAME') && DB_AMXNAME !== ''): ?>
-          <li><a href="#" class="hlstats-admin-task" data-url="tools_amxadmins">AMXBans</a></li>
-          <?php endif; ?>
+          <li><a href="#" class="hlstats-admin-task" data-url="plugins">Manage Plugins</a></li>
+<?php foreach ($adminPlugins as $adminPlugin): ?>
+          <li><a href="#" class="hlstats-admin-task" data-url="plugin_<?= $adminPlugin['mode'] ?>"><?= htmlspecialchars($adminPlugin['name']) ?></a></li>
+<?php endforeach; ?>
         </ul>
       </li>
+<?php endif; ?>
 
       <li>
         <a href="#tools" class="hlstats-admin-task" data-url="">Tools</a>
@@ -1256,6 +1301,7 @@ $result = $db->query("
           <li><a href="#" class="hlstats-admin-task" data-url="tools_resetdbcollations">Reset DB Collations</a></li>
           <li><a href="#" class="hlstats-admin-task" data-url="tools_fixencoding">Repair Double-Encoded Text</a></li>
           <li><a href="#" class="hlstats-admin-task" data-url="tools_settings_copy">Duplicate Game Settings</a></li>
+          <li><a href="#" class="hlstats-admin-task" data-url="tools_awardimages">Missing Award Images</a></li>
         </ul>
       </li>
 
@@ -1293,7 +1339,7 @@ checkVersion();
     // menu, the theme and the header for HLstats Settings, the database version and the Update button of the admin's
     // first page for the Updater); the answer to the save is shown again after the reload, with its messages
     // (sessionStorage, this tab only, for a minute)
-    const reloadTasks = ['games', 'options', 'updater'];
+    const reloadTasks = ['games', 'options', 'updater', 'plugins'];
     const SAVED       = 'hlz-admin-saved';
 
     function keepSaved(task, html) {

@@ -366,12 +366,18 @@ if (!$apply) {
     message('warning', 'This repairs text saved in UTF-8 twice, such as <b>JosÃ©</b> for <b>José</b> or <b>â™›</b> for <b>♛</b>. <a href="?mode=admin&amp;task=tools_backup">Back up your database</a> before you repair it.');
 }
 
-// [connection, database, heading]: HLstatsZ's, and SourceBans' when it is set up on the same server, or the other one
+// [connection, database, heading]: HLstatsZ's, and SourceBans' when it is set up on the same server (in config.php),
+// and the ones of the plugins that are on (pluginDatabases(): HLZBans' SourceBans and AMXBans); or the other one
 $targets = array();
 if ($other === null) {
-    $targets[] = array($db, $db->db_name, $db->db_name);
-    if (defined('DB_SBNAME') && DB_SBNAME !== '' && DB_SBNAME !== $db->db_name) {
-        $targets[] = array($db, DB_SBNAME, DB_SBNAME);
+    $names = array($db->db_name);
+    foreach (array_merge(array(defined('DB_SBNAME') ? (string) DB_SBNAME : ''), pluginDatabases()) as $name) {
+        if ($name !== '' && !in_array($name, $names, true)) {
+            $names[] = $name;
+        }
+    }
+    foreach ($names as $name) {
+        $targets[] = array($db, $name, $name);
     }
 } elseif ($other['name'] === '') {
     message('warning', 'Enter the name of the database to repair.');

@@ -1,0 +1,9 @@
+# The PHP of a plugin runs through hlstats.php only — its CSS, scripts and pictures remain public
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>
+
+# What a plugin keeps for its PHP alone: its SQL files, a GeoIP database (the HLZBans plugin)
+<FilesMatch "\.(sql|mmdb)$">
+    Require all denied
+</FilesMatch>

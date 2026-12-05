@@ -66,12 +66,20 @@ function getOptions($exit = true)
 	return $options;
 }
 
+/*
+ * The site's own scripts and meta tags (HLstats Settings > Code in <head>, option head_code), which header.php adds to
+ * the <head> of the site's pages: HEAD_CODE_MAX characters at most, as hlstats_Options.value takes them from update 94
+ * (128 before it)
+ */
+const HEAD_CODE_MAX = 8192;
+
 /**
- * Themes: styles/themes/<name>/<name>.css on top of hlstatsz.css, with <name>.php (the colors of the graphs) and an
- * optional <name>.js; 'default' is hlstatsz.css alone. Seasonal themes (Halloween, Noel...) are in
- * styles/themes/seasonal/<name>/ and show for everybody on their days (option style_seasonal empty, the schedule:
- * themeSeason()), or one the admin switches on whatever the date; each visitor can switch it off from the footer
- * (cookie seasonal_off). Option styles_hidden lists the themes the style selector leaves out.
+ * Themes: styles/themes/<name>/<name>.css on top of hlstatsz.css, with an optional <name>.js; 'default' is
+ * hlstatsz.css alone. Seasonal themes (Halloween, Noel...) are in styles/themes/seasonal/<name>/, with <name>.php (its
+ * days: 'season'), and show for everybody on their days (option style_seasonal empty, the schedule: themeSeason()), or
+ * one the admin switches on whatever the date; each visitor can switch it off from the footer (cookie seasonal_off).
+ * Option styles_hidden lists the themes the style selector leaves out. (The graphs are drawn by Chart.js, in the text
+ * color of the theme.)
  */
 function themeName($value)
 {
@@ -300,45 +308,6 @@ function getFlag($flag, $type='url')
 }
 
 /**
- * getFlagByIP()
- * Look up 2-letter ISO country code from an IP using GeoLite2-Country.mmdb.
- * Requires the geoip2/geoip2 Composer package (vendor/autoload.php).
- *
- * @param string $ip  IPv4 or IPv6 address
- * @return string     Lowercase ISO country code (e.g. 'us', 'de') or '' on failure
- */
-function getFlagByIP(string $ip): string
-{
-	static $reader = null;
-	static $unavailable = false;
-
-	if ($unavailable) return '';
-
-	if ($reader === null) {
-		$mmdb = PAGE_PATH . '/sourcebans/GeoLite2-Country.mmdb';
-		if (!file_exists($mmdb) || !class_exists('\GeoIp2\Database\Reader')) {
-			$unavailable = true;
-			echo 'GeoIP2 database or library not available. Country flags by IP will not work.<br>';	
-			return '';
-		}
-		try {
-			$reader = new \GeoIp2\Database\Reader($mmdb);
-		} catch (\Exception $e) {
-			echo 'Initializing GeoIP2 reader...<br>';
-			$unavailable = true;
-			return '';
-		}
-	}
-
-	try {
-		$record = $reader->country($ip);
-		return strtolower($record->country->isoCode ?? '');
-	} catch (\Exception $e) {
-		return '';
-	}
-}
-
-/**
  * valid_request()
  * 
  * @param string $str
@@ -400,6 +369,11 @@ function loadLangStrings(): array
     if ($strings === null) {
         global $g_options;
         $base = json_decode(file_get_contents(__DIR__ . '/../lang/us.json'), true) ?? [];
+        // The strings of the plugins (includes/plugins.php), where HLstatsZ has none of that name
+        $plugins = function_exists('pluginLangStrings');
+        if ($plugins) {
+            $base += pluginLangStrings('us');
+        }
 
         $configured = !empty($g_options['Language']) ? trim($g_options['Language']) : '';
         if ($configured) {
@@ -418,6 +392,9 @@ function loadLangStrings(): array
             $overlay = file_exists($file)
                 ? (json_decode(file_get_contents($file), true) ?? [])
                 : [];
+            if ($plugins) {
+                $overlay += pluginLangStrings($lang);
+            }
             $strings = array_merge($base, $overlay);
         } else {
             $strings = $base;
@@ -718,6 +695,160 @@ function getImage($filename)
 	}
 
     return false;
+}
+
+/**
+ * awardSets()
+ *
+ * The sets of award icons that are installed: the folders of hlstatsimg/awards/ (letters, digits, _ and -), each
+ * with its own dawards/, gawards/ and ribbons/. One design for every game: hlstatsimg/awards/default/dawards/w_ak47.svg.
+ *
+ * @return array name => name, sorted
+ */
+function awardSets()
+{
+	static $sets = null;
+	if ($sets === null) {
+		$sets = array();
+		foreach (glob(IMAGE_PATH . '/awards/*', GLOB_ONLYDIR) ?: array() as $path) {
+			$name = basename($path);
+			if (preg_match('/^[A-Za-z0-9_-]{1,32}$/', $name)) {
+				$sets[$name] = $name;
+			}
+		}
+		ksort($sets);
+	}
+	return $sets;
+}
+
+/**
+ * awardSet()
+ *
+ * The set of award icons the site uses (the option award_icons, HLstats Settings): '' for none, the icons of each
+ * game as before, and for a set that is no longer there.
+ *
+ * @return string
+ */
+function awardSet()
+{
+	global $g_options;
+	$set = (string) ($g_options['award_icons'] ?? '');
+	return $set !== '' && isset(awardSets()[$set]) ? $set : '';
+}
+
+/**
+ * awardIcon()
+ *
+ * The address of the icon of an award: with a set of icons chosen (awardSet()), the one of the set first
+ * (hlstatsimg/awards/<set>/dawards/<type>_<code>; a global award takes the one of gawards/ there, else of dawards/,
+ * so that a set needs one file an award). Then, and without a set, the one of its game (hlstatsimg/games/<game>/dawards/<type>_<code>, gawards
+ * for the global awards), else of its real game, else the one the plugin that gives it has for every game (in its
+ * folder: plugins/hlstatsz/<plugin>/awards/<code>, kast/awards/kast_mvp.png), else award.png. An .svg, .png, .jpg or
+ * .gif, in that order, as getImage(). So an admin gives an award of a plugin an icon of its own in one game:
+ * hlstatsimg/games/css/dawards/o_kast_mvp.png, hlstatsimg/games/cs2/gawards/z_elo_1.png.
+ *
+ * @param string $game     the code of the game
+ * @param string $realgame its real game
+ * @param string $type     the type of the award: W, O, P, V, D (a daily award a plugin counts) or Z (one a plugin
+ *                         gives itself)
+ * @param string $code     its code
+ * @param string|array $kind 'dawards' (the daily awards, by default) or 'gawards' (the global ones); or a list of
+ *                         them, each in its turn in the folder of the game, then in the one of its real game
+ * @return string
+ */
+function awardIcon($game, $realgame, $type, $code, $kind = 'dawards')
+{
+	$name = strtolower((string) $type . '_' . (string) $code);
+	if (($set = awardSet()) !== '' && preg_match('/^[a-z0-9_-]+$/', $name)) {
+		foreach (array_unique(array_merge((array) $kind, array('dawards'))) as $awards) {
+			if ($image = getImage("/awards/$set/$awards/$name")) {
+				return $image['url'];
+			}
+		}
+	}
+	foreach (array_unique(array((string) $game, (string) $realgame)) as $folder) {
+		foreach ((array) $kind as $awards) {
+			if ($folder !== '' && ($image = getImage("/games/$folder/$awards/$name"))) {
+				return $image['url'];
+			}
+		}
+	}
+
+	// The icons of the plugins, by the code of their awards (each plugin has its own codes): read once a page, from
+	// every plugin folder there is, on or off, so that an award won keeps its icon
+	static $plugins = null;
+	if ($plugins === null) {
+		$plugins = array();
+		$dir = defined('PLUGIN_PATH') ? PLUGIN_PATH : './plugins/hlstatsz';
+		$rank = array('svg' => 0, 'png' => 1, 'jpg' => 2, 'gif' => 3);
+		foreach (is_dir($dir) ? (scandir($dir) ?: array()) : array() as $plugin) {
+			if ($plugin[0] === '.' || !is_dir("$dir/$plugin/awards")) {
+				continue;
+			}
+			$found = array();
+			foreach (scandir("$dir/$plugin/awards") ?: array() as $file) {
+				if (preg_match('/^([a-z0-9_]+)\.(svg|png|jpg|gif)$/', $file, $m) && (!isset($found[$m[1]]) || $rank[$m[2]] < $found[$m[1]][0])) {
+					$found[$m[1]] = array($rank[$m[2]], $file);
+				}
+			}
+			foreach ($found as $awardCode => list(, $file)) {
+				// (the first plugin that has it, a new address when the file changes)
+				$plugins[$awardCode] ??= "$dir/" . rawurlencode($plugin) . '/awards/' . rawurlencode($file) . '?' . filemtime("$dir/$plugin/awards/$file");
+			}
+		}
+	}
+	return $plugins[strtolower((string) $code)] ?? IMAGE_PATH . '/award.png';
+}
+
+/**
+ * ribbonIcon()
+ *
+ * The address of the picture of a ribbon (hlstats_Ribbons.image, the name of a file): with a set of icons chosen
+ * (awardSet()), the one of the set first (hlstatsimg/awards/<set>/ribbons/<image>); then, and without a set, the one of its game
+ * (hlstatsimg/games/<game>/ribbons/<image>), else of its real game, else the one of that name the plugin that adds the
+ * ribbon has for every game (in its folder: plugins/hlstatsz/<plugin>/ribbons/<image>, kast/ribbons/kast_mvp_25.png),
+ * else award.png. So an admin gives a ribbon of a plugin a picture of its own in one game:
+ * hlstatsimg/games/css/ribbons/kast_mvp_25.png.
+ *
+ * @param string $game     the code of the game
+ * @param string $realgame its real game
+ * @param string $image    the name of the file
+ * @return string
+ */
+function ribbonIcon($game, $realgame, $image)
+{
+	$image = (string) $image;
+	if ($image === '' || strpos($image, '..') !== false || strpos($image, '\\') !== false) {
+		return IMAGE_PATH . '/award.png';
+	}
+	if (($set = awardSet()) !== '' && is_file(IMAGE_PATH . "/awards/$set/ribbons/$image")) {
+		return IMAGE_PATH . "/awards/$set/ribbons/" . implode('/', array_map('rawurlencode', explode('/', $image)));
+	}
+	foreach (array_unique(array((string) $game, (string) $realgame)) as $folder) {
+		if ($folder !== '' && is_file(IMAGE_PATH . "/games/$folder/ribbons/$image")) {
+			return IMAGE_PATH . "/games/$folder/ribbons/" . implode('/', array_map('rawurlencode', explode('/', $image)));
+		}
+	}
+
+	// The pictures of the plugins, by their names (each plugin has its own): read once a page, from every plugin
+	// folder there is, on or off, so that a ribbon won keeps its picture
+	static $plugins = null;
+	if ($plugins === null) {
+		$plugins = array();
+		$dir = defined('PLUGIN_PATH') ? PLUGIN_PATH : './plugins/hlstatsz';
+		foreach (is_dir($dir) ? (scandir($dir) ?: array()) : array() as $plugin) {
+			if ($plugin[0] === '.' || !is_dir("$dir/$plugin/ribbons")) {
+				continue;
+			}
+			foreach (scandir("$dir/$plugin/ribbons") ?: array() as $file) {
+				if (preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(svg|png|jpg|gif)$/', $file)) {
+					// (the first plugin that has it, a new address when the file changes)
+					$plugins[$file] ??= "$dir/" . rawurlencode($plugin) . '/ribbons/' . rawurlencode($file) . '?' . filemtime("$dir/$plugin/ribbons/$file");
+				}
+			}
+		}
+	}
+	return $plugins[$image] ?? IMAGE_PATH . '/award.png';
 }
 
 function getRealGame($game)
@@ -1302,6 +1433,96 @@ function serverConnectAddressSql($alias = '')
                 WHEN TRIM({$t}publicaddress) REGEXP '^[^:]+:[0-9]+$' THEN TRIM({$t}publicaddress)
                 ELSE CONCAT(TRIM({$t}publicaddress), ':', {$t}port)
             END";
+}
+
+/*
+ * The top menu: STATS first, always (its position, 0), then the links of the plugins an admin put in it (Admin >
+ * Plugins > Manage Plugins) and the site's own links (HLstats Settings > Top Menu Links), by their positions, 1 to
+ * TOPMENU_LAST; at the same position the plugins first (in their order: pluginsInMenu()), then the site's links (in
+ * theirs). One without a position comes after the others. The site has TOPMENU_LINKS links of its own at most.
+ */
+const TOPMENU_LAST  = 99;
+const TOPMENU_LINKS = 10;
+
+/**
+ * The site's own links of the top menu, in their order (hlstats_Options: topnav_link<n>_label, _url, _new and _pos,
+ * n from 1): array('label' => as typed, a text or a translation key; 'url'; 'new' => whether it opens in a new window,
+ * as the links of before update 94 did; 'pos' => its position, 0 when it has none). A link is there when it has both
+ * a label and a URL. From $options, the site's options ($g_options) without.
+ */
+function topMenuLinks(?array $options = null)
+{
+	global $g_options;
+	$options ??= $g_options;
+	$links   = array();
+	for ($n = 1; $n <= TOPMENU_LINKS; $n++) {
+		$label = trim(html_entity_decode((string) ($options["topnav_link{$n}_label"] ?? ''), ENT_QUOTES));
+		$url   = trim(html_entity_decode((string) ($options["topnav_link{$n}_url"] ?? ''), ENT_QUOTES));
+		$pos   = (int) ($options["topnav_link{$n}_pos"] ?? 0);
+		if ($label !== '' && $url !== '') {
+			$links[] = array('label' => $label, 'url' => $url, 'new' => ($options["topnav_link{$n}_new"] ?? '1') === '1',
+			                 'pos' => $pos >= 1 && $pos <= TOPMENU_LAST ? $pos : 0);
+		}
+	}
+	return $links;
+}
+
+/**
+ * The links of the top menu after STATS, in their order: array('label' => its text, 'url', 'new' => whether it opens in
+ * a new window, 'pos' => its position (0: none), 'plugin' => the mode of its plugin, '' for a link of the site's own).
+ * The label of a plugin is its nav (pluginNavLabel()), the one of a link the string of its key, or its text.
+ * $options: the options its links are read from, when not $g_options (the updater's, read again after it wrote them).
+ */
+function topMenu(?array $options = null)
+{
+	$menu = array();
+	foreach (function_exists('pluginsInMenu') ? pluginsInMenu() : array() as $plugin) {
+		$menu[] = array('label' => pluginNavLabel($plugin), 'url' => pluginLink($plugin), 'new' => false, 'pos' => pluginMenuOrder($plugin), 'plugin' => $plugin['mode']);
+	}
+	foreach (topMenuLinks($options) as $link) {
+		$menu[] = array('label' => t($link['label']), 'url' => $link['url'], 'new' => $link['new'], 'pos' => $link['pos'], 'plugin' => '');
+	}
+	// (usort keeps the order of the ones it finds equal: the plugins, then the links)
+	$at = fn($entry) => $entry['pos'] ?: TOPMENU_LAST + 1;
+	usort($menu, fn($a, $b) => $at($a) <=> $at($b));
+	return $menu;
+}
+
+/**
+ * The position after the last one of the top menu: the one of a link put in it without one.
+ */
+function topMenuNext()
+{
+	$last = 0;
+	foreach (topMenu() as $entry) {
+		$last = max($last, $entry['pos']);
+	}
+	return min($last + 1, TOPMENU_LAST);
+}
+
+/**
+ * Whether a URL is one a link of the site can have: a full address (http, https, steam, mailto, ts3server, mumble) or
+ * one on this site (/forum/, ?mode=players, #top, forum/), 128 characters at most, without spaces, quotes or < >.
+ */
+function siteUrlOk($url)
+{
+	$url = (string) $url;
+	return $url !== '' && strlen($url) <= 128 && !preg_match('/[\s"\'<>\\\\]/', $url) && strncmp($url, '//', 2) !== 0
+		&& (preg_match('#^(https?://[^/?\#]|(steam|ts3server|mumble)://.|mailto:.)#i', $url) || !preg_match('#^[a-z][a-z0-9+.\-]*:#i', $url));
+}
+
+function siteLogo($name, $value = null)
+{
+	global $g_options;
+	$value = trim(html_entity_decode((string) ($value ?? $g_options[$name] ?? ''), ENT_QUOTES));
+	if ($value === '') {
+		return '';
+	}
+	if (preg_match('/^https?:\/\//i', $value)) {
+		return filter_var($value, FILTER_VALIDATE_URL) ? $value : '';
+	}
+	$file = basename($value);
+	return is_file(IMAGE_PATH . '/' . $file) ? IMAGE_PATH . '/' . rawurlencode($file) : '';
 }
 
 ?>

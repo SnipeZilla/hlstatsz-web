@@ -81,19 +81,7 @@ if (!$ribbons) return;
                  "{count}"  => $cnt]).'</div>';
             echo '<div class="hlstats-center">';
         }
-        if (file_exists(IMAGE_PATH."/games/$game/ribbons/".$r['image']))
-        {
-            $image = IMAGE_PATH."/games/$game/ribbons/".$r['image'];
-        }
-        elseif (file_exists(IMAGE_PATH."/games/$realgame/ribbons/".$r['image']))
-        {
-            $image = IMAGE_PATH."/games/$realgame/ribbons/".$r['image'];
-        }
-        else
-        {
-            $image = IMAGE_PATH."/award.png";
-        }
-        $image = '<img src="'.$image.'" alt="'.$r['ribbonName'].'" />';
+        $image = '<img src="'.ribbonIcon($game, $realgame, $r['image']).'" alt="'.htmlspecialchars($r['ribbonName']).'" />';
         $achvd = '';
         $wincount = 0;
         if ($r['achievedcount'] > 0)
