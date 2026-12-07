@@ -82,7 +82,7 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
   <table class="players-table">
     <tr>
         <th class="nowarp left" style="width:1%"><span>#</span></th>
-        <th class="hlstats-main-description left<?= isSorted('name',$sort,$sortorder) ?>"><?= headerUrl('name', ['aliases_sort','aliases_sortorder'], 'aliases') .t('name') ?></a></th>
+        <th class="left<?= isSorted('name',$sort,$sortorder) ?>"><?= headerUrl('name', ['aliases_sort','aliases_sortorder'], 'aliases') .t('name') ?></a></th>
         <th class="<?= isSorted('lastuse',$sort,$sortorder) ?>"><?= headerUrl('lastuse', ['aliases_sort','aliases_sortorder'], 'aliases') .t('th.last.use') ?></a></th>
         <th class="<?= isSorted('kills',$sort,$sortorder) ?>"><?= headerUrl('kills', ['aliases_sort','aliases_sortorder'], 'aliases') .t('th.kills') ?></a></th>
         <th class="hide<?= isSorted('deaths',$sort,$sortorder) ?>"><?= headerUrl('deaths', ['aliases_sort','aliases_sortorder'], 'aliases') .t('th.deaths') ?></a></th>
@@ -100,10 +100,10 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
             $total = $res['total_rows'];
             echo '<tr>
                   <td class="nowrap right">'.$i.'</td>
-                  <td class="hlstats-main-description left">
+                  <td class="left">
                        <span class="hlstats-name">'.htmlspecialchars(html_entity_decode($res['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</span>
                    </td>
-                  <td class="date-time">'.htmlspecialchars($res['lastuse']).'</td>
+                  <td class="date-time nowrap">'.htmlspecialchars($res['lastuse']).'</td>
                   <td class="nowrap">'.nf($res['kills']).'</td>
                   <td class="nowrap hide">'.nf($res['deaths']).'</td>
                   <td class="nowrap hide-1">'.$res['kpd'].'</td>

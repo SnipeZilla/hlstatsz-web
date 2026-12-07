@@ -25,6 +25,8 @@ if (!defined('IN_HLSTATS')) { die('Do not access this file directly'); }
  *   subnav.php    the links under the top menu on its page: returns array(array(label, url, active), ...), a row
  *                 array(label, array(array(label, url, active), ...)) being a menu of those links (pluginLinks())
  *   search.php    the search field of the header on its page: what it finds there instead of players (pluginSearch())
+ *   games.php     the games its page is about, a plugin about one game ("game": true): returns their codes, and its
+ *                 link is in the Hub menu of those games only (pluginForGame()). Without it, every game.
  *   admin.php     its settings, in the admin panel (Plugins)
  *   update.php    its tables: returns the changes to the database by number, each made once
  *   uninstall.php what an uninstall does besides taking its tables and settings away (pluginUninstall())
@@ -32,9 +34,12 @@ if (!defined('IN_HLSTATS')) { die('Do not access this file directly'); }
  *                 its own, where the admin puts it (pluginPlayerParts())
  *   standing.php  a chip under the name of a player on his page, next to his karma: an active ban, say
  *                 (pluginStandings())
+ *   mapinfo.php   its part of the page of a map: a card of its own under the card of the map, with its own HTML (a
+ *                 heatmap, say) (pluginMapParts())
  *   databases.php its external databases, the ones it uses besides HLstatsZ's on its MySQL server: Tools > Backup
  *                 and Fix encoding take them in, an uninstall says it keeps them (pluginDatabasesOf())
- *   style.css     loaded on its page, in the admin panel, and on the page of a player while its part is there
+ *   style.css     loaded on its page, in the admin panel, and on the page of a player or of a map while its part is
+ *                 there
  *   script.js     loaded at the end of its page
  *   lang/us.json  its strings, and lang/<code>.json for the other languages: t('training.title')
  *   awards/       the icons of its awards, by their code (awards/kast_mvp.png): on the award pages of every game that
@@ -45,13 +50,13 @@ if (!defined('IN_HLSTATS')) { die('Do not access this file directly'); }
  * A plugin is off until an admin switches it on (Admin > Plugins). On, its page is served, and its link is in the top
  * menu if the admin wants it there, at the position he gives it (STATS is always first, then the links of the plugins
  * and the site's own links by their positions: topMenu()). A plugin whose page is about one game (plugin.json:
- * "game": true) is among the pages of each game instead: its link is first in their Sections menu, and its page has the
+ * "game": true) is among the pages of each game instead: its link is in their Hub menu (next to Sections), and its page has the
  * links of the game.
  *   - No plugin, no difference: without a folder in plugins/hlstatsz/ the site does what it always did.
  *   - Off, nothing of a plugin runs. On, its PHP runs on its own page and on its page of the admin panel, its
- *     update.php when an admin switches it on or updates it, and its hooks on the page they are on (player.php on
- *     the page of a player) unless the admin took them off it; the other pages read its plugin.json and the label
- *     of its link, no more.
+ *     update.php when an admin switches it on or updates it, its hooks on the page they are on (player.php on the
+ *     page of a player) unless the admin took them off it, and its games.php on the pages of a game; the other pages
+ *     read its plugin.json and the label of its link, no more.
  *   - What a file of a plugin throws is caught: a message takes the place of its page (nothing takes the place of
  *     a hook), the reason goes to the PHP error log (_error.txt with DEBUG in config.php), and the rest of the site
  *     is not touched.
@@ -640,12 +645,27 @@ function pluginMenuOrderSave($plugin, $order)
 }
 
 /**
- * The plugins whose page is about one game, by mode, in the order of their names: their link is first in the Sections
- * menu of the pages of a game (pluginLink($plugin, array('game' => $game))).
+ * The plugins whose page is about one game, by mode, in the order of their names: their link is in the Hub menu of the
+ * pages of a game, next to Sections (pluginLink($plugin, array('game' => $game))).
  */
 function pluginsInGameMenu()
 {
     return array_filter(pluginsOn(), fn($plugin) => $plugin['game'] && pluginFile($plugin, 'page.php'));
+}
+
+/**
+ * Whether the page of a plugin about one game is for a game: its games.php returns the codes of its games (the ones it
+ * is counted for, say), read once a page. Every game for a plugin without one, or when it returns no list.
+ */
+function pluginForGame($plugin, $game)
+{
+    static $games = array();
+    $mode = $plugin['mode'];
+    if (!array_key_exists($mode, $games)) {
+        $list = pluginHookRun($plugin, 'games', array());
+        $games[$mode] = $list === null ? null : array_map(fn($code) => strtolower((string) $code), array_filter($list, 'is_scalar'));
+    }
+    return $games[$mode] === null || in_array(strtolower((string) $game), $games[$mode], true);
 }
 
 /**
@@ -748,7 +768,7 @@ function pluginLangStrings($code)
 
 /**
  * The plugins whose style.css a page of the site loads: the ones that are on in the admin panel, the plugin of its own
- * page, and the plugins that show a hook on the page (the page of a player).
+ * page, and the plugins that show a hook on the page (the page of a player, of a map).
  */
 function pluginStyles($mode)
 {
@@ -776,10 +796,14 @@ function pluginStyles($mode)
  *               karma    its chip may change the karma: when it has one, In good standing is not shown (Banned stays)
  *               shown    its chip is next to the karma, which stays as HLstatsZ has it
  *               off      not shown
+ *   mapinfo   mapinfo.php on the page of a map: a card of its own, with its own HTML (a heatmap, say) (pluginMapParts())
+ *               shown    its card is under the card of the map (its picture)
+ *               off      not shown
  */
 const PLUGIN_HOOKS = array(
     'player'   => array('page' => 'playerinfo', 'places' => array('summary', 'info', 'misc', 'off')),
     'standing' => array('page' => 'playerinfo', 'places' => array('karma', 'shown', 'off')),
+    'mapinfo'  => array('page' => 'mapinfo', 'places' => array('shown', 'off')),
 );
 
 /**
@@ -927,6 +951,30 @@ function pluginStandings(array $player, $steamid64)
 }
 
 /**
+ * The cards of the plugins on the page of a map, under the card of the map, in the order of their names: one per
+ * plugin that has something to show there. mapinfo.php gets $map (the name of the map), $game (its game) and $realgame
+ * (the real game of that game). It returns
+ *   array('html' => ..., 'lines' => array(array(label, value, tooltip), ...), 'title' => ..., 'note' => ...,
+ *         'link' => array(label, url))
+ * 'html' the body of its card as it gives it (it escapes what it shows; a script of its own: pluginUrl()), its lines
+ * under it as those of player.php (twelve at most), all the rest as text; or nothing, to show nothing on the page of
+ * that map.
+ */
+function pluginMapParts($map, $game, $realgame = '')
+{
+    $cards = array();
+    foreach (pluginsHooked('mapinfo') as $plugin) {
+        $part  = pluginHookRun($plugin, 'mapinfo', array('map' => (string) $map, 'game' => (string) $game, 'realgame' => (string) $realgame));
+        $body  = is_scalar($part['html'] ?? null) ? trim((string) $part['html']) : '';
+        $lines = pluginLines($part['lines'] ?? null, 12);
+        if ($body !== '' || $lines) {
+            $cards[] = pluginCard($plugin, (array) $part, $lines, $body, 'map');
+        }
+    }
+    return $cards;
+}
+
+/**
  * The external databases of a plugin: the ones it uses besides HLstatsZ's, on its MySQL server, each once. What its
  * databases.php returns, a list of names (HLZBans: the ones of SourceBans and AMXBans), but for a name that cannot be
  * a database's (letters, digits, _ and -) and HLstatsZ's own. An uninstall of the plugin never touches them, and says
@@ -981,25 +1029,30 @@ function pluginLines($lines, $most)
 
 /**
  * The card of a plugin on a page of the site, as the site's own: its title (its name when the hook gave none), its
- * note, its link and its lines. It has the class <mode>-player, for the style.css of the plugin.
+ * note, its link, its HTML (body: a card of the page of a map) and its lines. It has the class <mode>-player
+ * (<mode>-map on the page of a map: of its hook), for the style.css of the plugin.
  */
-function pluginCard($plugin, array $part, array $lines)
+function pluginCard($plugin, array $part, array $lines, $body = '', $of = 'player')
 {
     $h     = fn($text) => htmlspecialchars((string) $text, ENT_QUOTES);
     $text  = fn($key) => is_scalar($part[$key] ?? null) ? trim((string) $part[$key]) : '';
     $link  = $part['link'] ?? null;
     $link  = is_array($link) && is_scalar($link[0] ?? null) && is_scalar($link[1] ?? null) && trim((string) $link[0]) !== '' && trim((string) $link[1]) !== '' ? $link : null;
-    $html  = '<section class="hlstats-section hlstats-card ' . $plugin['mode'] . '-player">' . "\n"
+    $html  = '<section class="hlstats-section hlstats-card ' . $plugin['mode'] . '-' . $of . '">' . "\n"
            . '    <div class="hlstats-card-head">' . "\n"
            . '        <div class="hlstats-card-title">' . $h($text('title') !== '' ? $text('title') : $plugin['name']) . '</div>' . "\n"
            . ($text('note') !== '' ? '        <span class="hlstats-card-note">' . $h($text('note')) . '</span>' . "\n" : '')
            . ($link ? '        <a class="hlstats-btn is-small" href="' . $h(trim((string) $link[1])) . '">' . $h(trim((string) $link[0])) . '</a>' . "\n" : '')
            . '    </div>' . "\n"
-           . '    <dl class="hlstats-profile-list">' . "\n";
-    foreach ($lines as list($label, $value, $tip)) {
-        $html .= '        <div><dt>' . $h($label) . '</dt><dd' . ($tip !== '' ? ' data-tooltip="' . $h($tip) . '"' : '') . '>' . $value . '</dd></div>' . "\n";
+           . ($body !== '' ? $body . "\n" : '');
+    if ($lines) {
+        $html .= '    <dl class="hlstats-profile-list">' . "\n";
+        foreach ($lines as list($label, $value, $tip)) {
+            $html .= '        <div><dt>' . $h($label) . '</dt><dd' . ($tip !== '' ? ' data-tooltip="' . $h($tip) . '"' : '') . '>' . $value . '</dd></div>' . "\n";
+        }
+        $html .= '    </dl>' . "\n";
     }
-    return $html . '    </dl>' . "\n" . '</section>' . "\n";
+    return $html . '</section>' . "\n";
 }
 
 

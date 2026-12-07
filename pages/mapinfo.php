@@ -172,6 +172,10 @@ if (!is_ajax()) {
 </div>
 
 <?php
+    // The cards of the plugins (their mapinfo.php, Admin > Plugins): a heatmap, say
+    if ($pluginCards = pluginMapParts($map, $game, $realgame)) {
+        echo '<div class="hlstats-cards-grid">' . "\n" . implode('', $pluginCards) . '</div>' . "\n";
+    }
     kpiTiles(array(
         array(t('th.kills'), nf($totalkills), ''),
         array(t('th.headshots'), nf($totalheadshots), $totalkills > 0 ? t('game.kpi.hs', ['{n}' => nf($totalheadshots / $totalkills * 100, 1)]) : ''),

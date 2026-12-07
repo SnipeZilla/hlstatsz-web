@@ -37,7 +37,8 @@ A plugin with a part on the page of a player (ELO) shows it in the Statistics Su
 **Manage Plugins** moves it to a card of its own in Player Information or in Miscellaneous Statistics, or takes it
 off the page. A plugin with a chip under his name (HLZBans: an active ban) shows it in place of *In good standing*
 once it is on; **Manage Plugins** puts it next to the karma instead, which then stays as HLstatsZ has it, or takes it
-away. *Banned* by HLstatsZ is always shown.
+away. *Banned* by HLstatsZ is always shown. A plugin with a card on the page of a map (a heatmap, say) shows it under
+the card of the map once it is on; **Manage Plugins** takes it off the page.
 
 `hlzbans/` is the bans pages: the bans, comm blocks and servers of SourceBans / SourceBans++ (Source, CS2) and
 AMXBans (GoldSrc), managed by their admins signed in with Steam. Its settings (**Admin › Plugins › HLZBans**) say
@@ -87,15 +88,17 @@ Only `plugin.json` is needed. The others are found by their names: add the ones 
 | `plugin.json` | Who the plugin is. |
 | `page.php` | Its page, printed between the header and the footer of the site. Asked by a script (`is_ajax()`), it is printed alone. |
 | `actions.php` | Run before the page starts, when nothing was sent yet: the place to answer a form and redirect. |
-| `subnav.php` | The links under the top menu on its page. Returns `array(array(label, address, active), …)`; a row `array(label, array(links…))` is a menu of those links. See [Under the top menu](#under-the-top-menu). |
+| `subnav.php` | The links of its page: under the top menu, or under its name in the Hub menu when its page is about one game. Returns `array(array(label, address, active), …)`; a row `array(label, array(links…))` is a menu of those links. See [Under the top menu](#under-the-top-menu). |
 | `search.php` | The search field of the header on its page: what it finds there. See [Under the top menu](#under-the-top-menu). |
+| `games.php` | The games its page is about, for a plugin about one game (`"game": true`): returns their codes, `array('cs2', 'css')`, and its link is in the Hub menu of those games only. Without it, every game. KAST returns the games it is counted for, ELO the games of its rated servers. |
 | `admin.php` | Its settings, in the admin panel. |
 | `update.php` | Its changes to the database, by number. |
 | `uninstall.php` | What an uninstall takes away besides its tables and settings. See [Tables](#tables). |
 | `player.php` | Its part of the page of a player: lines in Statistics Summary, or a card. See [On the page of a player](#on-the-page-of-a-player). |
 | `standing.php` | A chip under the name of a player on his page, next to his karma: an active ban, say. See [On the page of a player](#on-the-page-of-a-player). |
+| `mapinfo.php` | A card of its own on the page of a map, under the card of the map, with its own HTML: a heatmap, say. See [On the page of a map](#on-the-page-of-a-map). |
 | `databases.php` | Its external databases, the ones it uses besides HLstatsZ's on its MySQL server: returns their names, `array('sourcebans')`. While the plugin is on, **Tools › Backup** offers them and **Fix encoding** repairs them; **Uninstall** says it keeps them, as it never touches them. |
-| `style.css` | Loaded on its page, in the admin panel while the plugin is on, and on the page of a player while its part or its chip is there. |
+| `style.css` | Loaded on its page, in the admin panel while the plugin is on, on the page of a player while its part or its chip is there, and on the page of a map while its card is there. |
 | `script.js` | Loaded at the end of its page. |
 | `lang/us.json` | Its strings, and `lang/<code>.json` for each other language. |
 | `awards/<code>.png` | The icon of an award of the plugin (`awards/kast_mvp.png`), in every game: see [With a plugin of the daemon](#with-a-plugin-of-the-daemon). |
@@ -119,7 +122,7 @@ if (!defined('IN_HLSTATS')) { die('Do not access this file directly'); }
 | `version` | Its version. |
 | `api` | `1`: the plugin API it was written for. A website with an older API does not load it, and says so. |
 | `nav` | The label of its link in the top menu: a text, or the key of one of its strings (`"hello.nav"`) for a label in every language. Without it, the name in capitals. Where the link is in the menu is the admin's choice (Manage Plugins). |
-| `game` | `true` when its page is about one game (a ladder of each game): its link is then first in the Sections menu of each game, and not in the top menu. Its page gets the game in `$game`, has the links of the game above it, and the list of games leads to the same page for another game. |
+| `game` | `true` when its page is about one game (a ladder of each game): its link is then in the Hub menu of each game (of its games, with a `games.php`), next to Sections (a link of its own when it is the only one), and not in the top menu. Its page gets the game in `$game`, has the links of the game above it, and the list of games leads to the same page for another game (one of its games). |
 | `daemon` | The file of its side on the daemon, when it has one: `"Training.plib"`. The admin panel then says, above the settings of the plugin, when that side was never seen, when it is not running any more, and what it says keeps it from working. |
 | `author`, `url`, `description` | Shown in the admin panel. |
 
@@ -349,6 +352,8 @@ anything, and check `pluginUser()` when not everyone may.
 ## Under the top menu
 
 On the page of a plugin, the bar under the top menu is what its `subnav.php` returns: its links, and menus of links.
+A plugin whose page is about one game (`"game": true`) keeps the bar of the game there instead: its links are under
+its name in the Hub menu, a menu of links as its label with its links under it.
 A row `array(label, address, active)` is a link (`active`: the one shown, underlined); a row `array(label,
 array(links…))` is a button that opens those links, lit when one of them is:
 
@@ -473,6 +478,45 @@ or AMXBans on his Steam ID, linked to its details) is made this way. Your string
 the page of a player while your chip is shown there.
 
 
+## On the page of a map
+
+`mapinfo.php` gives the plugin a card of its own on the page of each map, under the card of the map (its picture): a
+heatmap, say. **Manage Plugins** shows it there until the admin says *Not shown*. The file has what your other files
+have, and `$map` (the name of the map), `$game` (its game) and `$realgame` (the real game of that game). It returns
+the HTML of its card, or nothing to show nothing on the page of that map:
+
+```php
+<?php   // mapinfo.php
+if (!defined('IN_HLSTATS')) { die('Do not access this file directly'); }
+
+$db->query("SELECT x, y FROM hlstats_Hello_Spots WHERE game = '" . $db->escape($game) . "' AND map = '" . $db->escape($map) . "'");
+$spots = array();
+while ($row = $db->fetch_row()) {
+    $spots[] = array((int) $row[0], (int) $row[1]);
+}
+if (!$spots) {
+    return null;
+}
+return array(
+    'title' => 'Where they say hello',                 // its title (the name of the plugin without it),
+    'note'  => nf(count($spots)) . ' times',            // a note next to it,
+    'link'  => array('All maps', pluginLink($plugin)),  // and a button
+    'html'  => '<canvas class="hello-heatmap" data-spots="' . htmlspecialchars(json_encode($spots), ENT_QUOTES) . '"></canvas>'
+             . '<script src="' . htmlspecialchars(pluginUrl($plugin, 'heatmap.js'), ENT_QUOTES) . '" defer></script>',
+);
+```
+
+- `html` is HTML as you give it: `htmlspecialchars()` what you put in it. A script of yours is loaded from it
+  (`pluginUrl()`), as above: your `script.js` is only on your own page. The title, the note and the label of the
+  button are text, and the site escapes them.
+- It can also return `lines`, as `player.php` does: twelve at most, under its HTML.
+- What it prints is not shown, and when it throws nothing is shown in its place: the page of a map is never broken
+  by a plugin. Never `exit` there.
+- Your strings and your `style.css` are loaded on the page of a map while your card is shown there. Your card has
+  the class `<folder>-map` (`.hello-map`).
+- It runs each time the page of a map is shown, not when its table of players turns a page.
+
+
 ## With a plugin of the daemon
 
 A plugin can have a side in the daemon (`plugins/hlstatsz/Training.plib` next to `hlstats.pl`: what happens in the
@@ -520,10 +564,12 @@ game) and a side here (`plugins/hlstatsz/training/`: what is shown). Matches is 
 - On the page of a plugin, the bar under the top menu is its `subnav.php`, or empty, and the search field of the
   header its `search.php`, or the site's.
 - A plugin with `"game": true` is among the pages of a game: `hlstats.php?mode=<mode>&game=<game>`, with the links of that game
-  above it (its own `subnav.php` instead, when it has one).
+  above it, and its link in the Hub menu next to Sections (its `subnav.php` under its name there, on its page): of each
+  game, or of the games its `games.php` returns, and on its own page.
 - On the other pages of the site, a plugin that is on costs the reading of its `plugin.json`, of the label of its
   link and of its position in the menu, and none of its PHP runs; on the page of a player, its `player.php` and its
-  `standing.php` when it has them there.
+  `standing.php` when it has them there; on the page of a map, its `mapinfo.php`; on the pages of a game, its
+  `games.php`.
 - A few errors cannot be caught by anyone in PHP (a function declared twice, no memory left). The page of the
   plugin is then cut short instead of showing the message, and it is still that page only.
 - A folder that cannot be used (no `plugin.json`, a name that cannot be an address, a plugin written for a newer

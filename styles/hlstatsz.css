@@ -839,15 +839,34 @@ a.hlstats-chip:is(.green, .orange, .red):hover{ background: color-mix(in srgb, c
   display: inline-flex;
 }
 
-/* first link in dropmenu (current game) hidden on desktop 
-.hlstats-game-dropdown .hlstats-dropmenu > a:first-child{
-  display: none;
-}
-*/
 #gamelist-menu{
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* Sections, and the Hub (plugins) */
+.hlstats-navicon{
+  display: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex: none;
+}
+.hlstats-dropbtn.active .hlstats-navlabel{
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+.hlstats-dropbtn.active .hlstats-navicon{ color: var(--a-color-hover); }
+/* (in the Hub, the links of the plugin of the page, under its name) */
+.hlstats-dropmenu a.hlstats-hub-sub{ padding-left: 26px; font-size: 13px; }
+.hlstats-dropmenu a.hlstats-hub-deep{ padding-left: 38px; }
+.hlstats-hub-group{
+  display: block;
+  padding: 8px 12px 2px 26px;
+  font-size: 12px;
+  opacity: .7;
+  white-space: nowrap;
 }
 
 /* ────────────── dropdown ────────────── */
@@ -2695,6 +2714,10 @@ th:hover::after{
 /* ── Responsive ── */
 .show,.show-1,.show-2,.show-3{ display:none; padding: 15px; }
 
+.responsive-task select,
+.responsive-task input,
+.responsive-task select options{ width:100%; }
+
 @media (max-width: 1150px){
   .responsive-table { overflow-x: auto; }
   .responsive {
@@ -2820,6 +2843,14 @@ th:hover::after{
   .hlstats-game-dropdown.has-games .hlstats-dropbtn.hlstats-game-btn .caret{ display: none; }
   .hlstats-topnav a{font-size: 15px;}
   .hlstats-subnav > .hlstats-dropdown:not(.hlstats-game-dropdown) .hlstats-dropmenu{ left: auto; right: 0; }
+  .hlstats-sections .hlstats-navicon,
+  .hlstats-hub .hlstats-navicon{ display: block; }
+  .hlstats-sections .hlstats-navlabel,
+  .hlstats-sections .caret,
+  .hlstats-hub .hlstats-navlabel,
+  .hlstats-hub .caret{ display: none; }
+  .hlstats-sections .hlstats-dropbtn,
+  .hlstats-hub .hlstats-dropbtn{ padding: 0 6px; }
 
   #map { height: 240px; }
   .hlstats-map-row{ padding: 2px 0; }

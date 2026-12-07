@@ -283,17 +283,22 @@ $currentMode = $mode ?? $game ?? '';
         ");
 
         $modes = array('players','clans','awards','chat','actions','weapons','maps','bans','countryclans');
-        // (and the pages of the plugins that are about one game: another game is the same page for that game)
-        $modes = array_merge($modes, array_keys(pluginsInGameMenu()));
+        // (and the pages of the plugins that are about one game: another game is the same page for that game, when the
+        // plugin is for it, pluginForGame())
+        $gamePlugins = pluginsInGameMenu();
+        $modes = array_merge($modes, array_keys($gamePlugins));
         while ($gamedata = $db->fetch_row($resultGames)) {
             if ($gamedata[0] == $game) continue;
-            $query = in_array($mode, $modes) && !empty($_GET['game']) ?
+            $query = in_array($mode, $modes) && !empty($_GET['game']) && (!isset($gamePlugins[$mode]) || pluginForGame($gamePlugins[$mode], $gamedata[0])) ?
                      updateQueryKey(["game" => $gamedata[0]]) : 'game='.$gamedata[0];
             $gamelist .= '<li><a href="?'.$query.'">'.$gamedata[1].'</a></li>';
         }
     }
-    // On the page of a plugin, the links its subnav.php returns: array(label, url, active)
+    // On the page of a plugin, the links its subnav.php returns: array(label, url, active). A plugin whose page is about
+    // one game keeps the bar of the game, with its links under its name in the Hub ($hubLinks); another one has them in
+    // a bar of its own.
     $pluginNav = null;
+    $hubLinks  = array();
     if ($pluginHere = pluginPage($mode)) {
         $pluginNav = array();
         if ($pluginFile = pluginFile($pluginHere, 'subnav.php')) {
@@ -303,7 +308,9 @@ $currentMode = $mode ?? $game ?? '';
             } catch (\Throwable $e) {
                 pluginFailed($pluginHere, $e, 'subnav.php');
             }
-        } elseif ($pluginHere['game'] && !empty($game)) {
+        }
+        if ($pluginHere['game'] && !empty($game)) {
+            $hubLinks  = $pluginNav;
             $pluginNav = null;
         }
     }
@@ -351,18 +358,16 @@ $currentMode = $mode ?? $game ?? '';
             <a href="?mode=clans&amp;game=<?= $game ?>" class="hlstats-sublink<?= active(['clans','claninfo'], $mode) ?>"><?= t('sub.nav.clans') ?></a>
         <a href="?mode=awards&amp;game=<?= $game ?>" class="hlstats-sublink<?= active(['awards','rankinfo','ribboninfo','dailyawardinfo'], $mode) ?>"><?= t('sub.nav.awards') ?></a>
 
-        <div class="hlstats-dropdown">
+        <div class="hlstats-dropdown hlstats-sections">
           <button class="hlstats-dropbtn"
                   type="button"
                   aria-haspopup="true"
-                  aria-expanded="false">
-            <?= t('sub.nav.sections') ?><span class="caret">&#9660;</span>
+                  aria-expanded="false"
+                  aria-label="<?= htmlspecialchars(t('sub.nav.sections'), ENT_QUOTES) ?>">
+            <svg class="hlstats-navicon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="hlstats-navlabel"><?= t('sub.nav.sections') ?></span><span class="caret">&#9660;</span>
           </button>
 
           <div class="hlstats-dropmenu">
-            <?php foreach (pluginsInGameMenu() as $navPlugin) { // first, the plugins whose page is about one game (Admin > Plugins) ?>
-              <a href="<?= htmlspecialchars(pluginLink($navPlugin, array('game' => $game)), ENT_QUOTES) ?>" class="hlstats-sublink<?= active([$navPlugin['mode']], $mode) ?>"><?= htmlspecialchars(pluginNavLabel($navPlugin), ENT_QUOTES) ?></a>
-            <?php } ?>
            <?php if ($g_options['nav_globalchat']==1) { ?>
               <a href="?mode=chat&amp;game=<?= $game ?>" class="hlstats-sublink<?= active(['chat'], $mode) ?>"><?= t('sub.nav.chat') ?></a>
             <?php } ?>
@@ -386,6 +391,51 @@ $currentMode = $mode ?? $game ?? '';
 
           </div>
         </div>
+<?php
+        // The Hub: the pages of the plugins about one game (Admin > Plugins), in a menu of their own next to Sections: the
+        // ones for this game (pluginForGame(): KAST of the games it is counted for), and the plugin of this page. Under
+        // it, the links of its subnav.php. One plugin with nothing under it: a link, no menu.
+        $hubPlugins = array_filter(pluginsInGameMenu(), fn($navPlugin) => $navPlugin['mode'] === $mode || pluginForGame($navPlugin, $game));
+        if ($hubPlugins) {
+            $hubMenu = '';
+            $hubHere = false;
+            foreach ($hubPlugins as $navPlugin) {
+                $here     = $navPlugin['mode'] === $mode;
+                $hubHere  = $hubHere || $here;
+                $hubMenu .= '<a href="' . htmlspecialchars(pluginLink($navPlugin, array('game' => $game)), ENT_QUOTES) . '" class="hlstats-sublink'
+                          . ($here ? ' active' : '') . '">' . htmlspecialchars(pluginNavLabel($navPlugin), ENT_QUOTES) . '</a>';
+                foreach ($here ? $hubLinks : array() as $subLink) {
+                    if (is_array($subLink[1])) {
+                        // (a menu of links of the plugin: its label, and its links under it)
+                        $hubMenu .= '<span class="hlstats-hub-group">' . htmlspecialchars($subLink[0], ENT_QUOTES) . '</span>';
+                        foreach ($subLink[1] as $menuLink) {
+                            $hubMenu .= '<a href="' . htmlspecialchars($menuLink[1], ENT_QUOTES) . '" class="hlstats-sublink hlstats-hub-sub hlstats-hub-deep'
+                                      . ($menuLink[2] ? ' active' : '') . '">' . htmlspecialchars($menuLink[0], ENT_QUOTES) . '</a>';
+                        }
+                    } else {
+                        $hubMenu .= '<a href="' . htmlspecialchars($subLink[1], ENT_QUOTES) . '" class="hlstats-sublink hlstats-hub-sub'
+                                  . ($subLink[2] ? ' active' : '') . '">' . htmlspecialchars($subLink[0], ENT_QUOTES) . '</a>';
+                    }
+                }
+            }
+            if (count($hubPlugins) == 1 && !$hubLinks) {
+                echo '        ' . $hubMenu . "\n";
+            } else {
+?>
+        <div class="hlstats-dropdown hlstats-hub">
+          <button class="hlstats-dropbtn<?= $hubHere ? ' active' : '' ?>"
+                  type="button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-label="<?= htmlspecialchars(t('sub.nav.hub'), ENT_QUOTES) ?>">
+            <svg class="hlstats-navicon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3" y="7" width="14" height="14" rx="2"/><circle cx="10" cy="4.8" r="2.7"/><circle cx="19.2" cy="14" r="2.7"/></svg><span class="hlstats-navlabel"><?= t('sub.nav.hub') ?></span><span class="caret">&#9660;</span>
+          </button>
+          <div class="hlstats-dropmenu"><?= $hubMenu ?></div>
+        </div>
+<?php
+            }
+        }
+?>
 
       </nav>
 

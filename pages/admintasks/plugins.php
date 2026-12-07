@@ -32,6 +32,7 @@ if ($auth->userdata['acclevel'] < 100) {
  * Statistics Summary until the admin says otherwise, a card of its own in Player Information or in Miscellaneous
  * Statistics, or nowhere (pluginHookPlace()). So is its chip under his name (its standing.php), next to his karma:
  * whether it may change it (In good standing then not shown when it has one), stays next to it, or is not shown.
+ * And its card on the page of a map (its mapinfo.php): under the card of the map, or not shown.
  * A plugin that is off can be uninstalled: its tables and its settings are taken away (pluginUninstall()), after the
  * admin said yes to the list of them. Its folder stays: deleting it is the admin's.
  * The side of a plugin on the daemon says when it was last running, and what keeps it from working (pluginDaemon()):
@@ -52,6 +53,11 @@ $playerPlaces = array(
 $standingPlaces = array(
     'karma' => array('A chip that may change the karma', 'its chip takes the place of In good standing when it has one (Banned by HLstatsZ stays)'),
     'shown' => array('A chip next to the karma', 'its chip is next to the karma, which stays as HLstatsZ has it'),
+    'off'   => array('Not shown', 'it is not shown'),
+);
+// Where its card on the page of a map is (its mapinfo.php): under the card of the map, or nowhere
+$mapPlaces = array(
+    'shown' => array('A card under the map', 'its card is under the card of the map'),
     'off'   => array('Not shown', 'it is not shown'),
 );
 $posted = is_string($_POST['plugin_do'] ?? null) ? $_POST['plugin_do'] : '';
@@ -101,7 +107,7 @@ if ($posted !== '' && $posted !== 'cancel') {
             message('warning', "$name stays off, its database could not be made: " . $h($update['error']) . '.');
         } elseif (pluginSwitch($plugin['mode'], $page && !$plugin['game'] ? 2 : 1)) {
             $menuAt = $page && !$plugin['game'] ? $menuOrder($plugin) : 0;
-            message('success', "$name is on" . (!$page ? '.' : ($plugin['game'] ? ": $label is in the Sections menu of each game." : ": $label is in the top menu of the site, at position $menuAt.")));
+            message('success', "$name is on" . (!$page ? '.' : ($plugin['game'] ? ": $label is in the Hub menu of the games it is for." : ": $label is in the top menu of the site, at position $menuAt.")));
         }
     } elseif ($posted === 'off') {
         if (pluginSwitch($plugin['mode'], 0)) {
@@ -148,6 +154,13 @@ if ($posted !== '' && $posted !== 'cancel') {
             message('success', "$name: under the name of a player, " . $standingPlaces[$place][1] . '.');
         } else {
             message('warning', "$name: its chip under the name of a player could not be saved.");
+        }
+    } elseif ($posted === 'mapinfo' && pluginIsOn($plugin['mode'])) {
+        $place = is_string($_POST['plugin_place'] ?? null) ? $_POST['plugin_place'] : '';
+        if (isset($mapPlaces[$place]) && pluginHookPlaceSave($plugin, 'mapinfo', $place)) {
+            message('success', "$name: on the page of a map, " . $mapPlaces[$place][1] . '.');
+        } else {
+            message('warning', "$name: its card on the page of a map could not be saved.");
         }
     } elseif ($posted === 'player' && pluginIsOn($plugin['mode'])) {
         $place = is_string($_POST['plugin_place'] ?? null) ? $_POST['plugin_place'] : '';
@@ -246,7 +259,7 @@ foreach ($all as $plugin):
     } elseif (!$page) {
         $says = 'On. It has no page of its own.';
     } elseif ($plugin['game']) {
-        $says = "On: $label is in the Sections menu of each game.";
+        $says = "On: $label is in the Hub menu of the games it is for.";
     } elseif ($state === 2) {
         $says = "On: $label is in the top menu of the site.";
     } else {
@@ -286,6 +299,15 @@ foreach ($all as $plugin):
         <?= $form('standing', $plugin) ?><p class="plugin-place"><span>Under the name of a player</span>
             <select name="plugin_place" aria-label="Its chip under the name of a player">
 <?php foreach ($standingPlaces as $value => list($choice)): ?>
+                <option value="<?= $value ?>"<?= $value === $place ? ' selected' : '' ?>><?= $choice ?></option>
+<?php endforeach; ?>
+            </select>
+            <button type="submit" class="hlstats-btn is-small">Save</button></p></form>
+<?php endif; ?>
+<?php if ($state && ($place = pluginHookPlace($plugin, 'mapinfo')) !== ''): ?>
+        <?= $form('mapinfo', $plugin) ?><p class="plugin-place"><span>On the page of a map</span>
+            <select name="plugin_place" aria-label="Its card on the page of a map">
+<?php foreach ($mapPlaces as $value => list($choice)): ?>
                 <option value="<?= $value ?>"<?= $value === $place ? ' selected' : '' ?>><?= $choice ?></option>
 <?php endforeach; ?>
             </select>
