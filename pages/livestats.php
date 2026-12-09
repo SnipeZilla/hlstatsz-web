@@ -102,8 +102,6 @@ function printserverstats($server_id, $server = [])
 
 <?php 
 		unset($team_colors);
-		$config = $db->query("SELECT value FROM hlstats_Servers_Config where serverId =$server_id and parameter = 'IgnoreBots'");
-		$IgnoreBots = $db->fetch_row($config)[0];
 		$statsdata = $db->query("
 			SELECT 
 				team, 
@@ -239,7 +237,8 @@ function printserverstats($server_id, $server = [])
 					{
 						echo '<span class="hlstats-flag"><img src="'.getFlag($thisplayer['cli_flag']).'" alt="'.ucfirst(strtolower($thisplayer['cli_country'])).'" data-tooltip="'.htmlspecialchars(ucfirst(strtolower($thisplayer['cli_country'])), ENT_QUOTES).'" /></span>';
 					}
-					if ( $thisplayer['steam_id'] == 'BOT' && $IgnoreBots != 0)
+					// bots are never ranked, whatever IgnoreBots says: no link to their player page
+					if ( $thisplayer['steam_id'] == 'BOT' )
 						 echo '<span class="hlstats-name">'.htmlspecialchars(html_entity_decode($thisplayer['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</span>';
 					else {
 						echo '<a href="'.$g_options['scripturl'].'?mode='.$mode.'&amp;player='.$thisplayer['player_id'].'">'.

@@ -7019,7 +7019,7 @@ INSERT INTO `hlstats_Servers_Config_Default` (`parameter`, `value`, `description
 ('GameEngine', '3', 'Game engine of game on this server:<UL>\r\n<LI>1 = HL1 (GoldSource).\r\n<LI>2 = HL2 (Source original).\r\n<LI>3 = HL2ep2 (Source OrangeBox)(default).</UL>'),
 ('GameType', '0', 'Mode of the current gametype:<UL>\r\n<LI>0 = Normal mod standard (default).\r\n<LI>1 = Deathmatch (only need to set if team names are NOT "Unassigned" during deathmatch (ie. in CSS Deathmatch).</UL>'),
 ('HLStatsURL', 'http://yoursite.com/hlstats', 'URL to your HLStats. This is broadcasted to master server and displays ingame.'),
-('IgnoreBots', '1', 'If enabled, bots are not tracked 1=on(default) 0=off -1=Hide'),
+('IgnoreBots', '1', 'Ignore the bots:<UL>\r\n<LI>1 = yes (default): what a bot does, or what is done to one, is not counted.\r\n<LI>0 = no, a bot counts as a player: killing a bot, or being killed by one, counts, and bots count towards MinPlayers.\r\n<LI>-1, or any other value = killing a bot, or being killed by one, counts, but bots do not count towards MinPlayers.</UL>Whatever the value, bots never show in the rankings.'),
 ('MinimumPlayersRank', '0', 'Required players position to be allowed playing on the server (e.g Top500-Server).'),
 ('MinPlayers', '4', 'Specifies the minimum number of players required in the server for most player events (objectives, frags, etc.) to be recorded.\r\nThis prevents players from hopping on an empty server and boosting their skill rating by capturing the flag, etc., with no opposition.'),
 ('Mod', 'SOURCEMOD', 'Valid values are SOURCEMOD, MINISTATS, BEETLE, MANI, and AMXX if one of such plugins are installed.'),
