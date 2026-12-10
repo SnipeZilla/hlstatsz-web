@@ -66,7 +66,7 @@ const Fetch = {
                 el.innerHTML = buffer;
                 if (his) {
                     el.focus({ preventScroll: true });
-                    el.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+                    //el.scrollIntoView({ behavior: 'instant', block: 'nearest' });
                 } else {
                     clearStrayCaret();
                 }

@@ -71,18 +71,21 @@ $total = $ranking['total'];
 
 if (!is_ajax()) {
     printSectionTitle(t('title.player.rankings'));
+
+    // The views of the ranking, as buttons: the one shown is pressed
+    $views = [
+        t('global'),
+        t('yesterday'),
+        t('last.weekend'),
+        t('last.7days'),
+        t('last.activity.days', ["{activity}" => $g_options['MinActivity']]),
+    ];
+    $view = isset($views[$rank_type]) ? $rank_type : 0;
 ?>
-<div class="hlstats-select">
-    <form method="get" action="" id="rankForm">
-        <label for="selectType"><?= t('ranking.view') ?></label>
-        <select name="rank_type" id="selectType">
-            <option value="0"<?php echo ($rank_type == 0?' selected':'') ?>><?= t('global') ?></option>
-            <option value="1"<?php echo ($rank_type == 1?' selected':'') ?>><?= t('yesterday') ?></option>
-            <option value="2"<?php echo ($rank_type == 2?' selected':'') ?>><?= t('last.weekend') ?></option>
-            <option value="3"<?php echo ($rank_type == 3?' selected':'') ?>><?= t('last.7days') ?></option>
-            <option value="4"<?php echo ($rank_type == 4?' selected':'') ?>><?= t('last.activity.days', ["{activity}" => $g_options['MinActivity']]) ?></option>
-        </select>
-    </form>
+<div class="hlstats-views" id="rankView" role="group" aria-label="<?= htmlspecialchars(rtrim(t('ranking.view'), ' :'), ENT_QUOTES) ?>">
+<?php foreach ($views as $value => $label) { ?>
+    <button type="button" class="hlstats-view" data-rank="<?= $value ?>" aria-pressed="<?= $value == $view ? 'true' : 'false' ?>"><?= $label ?></button>
+<?php } ?>
 </div>
 
 <div id="players" tabindex="-1">
@@ -162,15 +165,16 @@ $baseUrl = $_SERVER['PHP_SELF'].'?'.$updatedQuery.'&rank_type=';
 
 <script>
 Fetch.ini('players');
-const selectElement = document.getElementById('selectType');
-rank_type = '<?= $rank_type?>';
-selectElement.addEventListener('change', function (e) {
-    e.preventDefault();
-    const rankType = selectElement.value;
+(() => {
+    const views = document.getElementById('rankView');
+    views.addEventListener('click', (e) => {
+        const button = e.target.closest('button[data-rank]');
+        if (!button || button.getAttribute('aria-pressed') === 'true') return;
 
-    if (rank_type == rankType) return false;
-    
-    rank_type = rankType;
-    Fetch.run('<?=$baseUrl?>'+rankType);
-});
+        views.querySelectorAll('button[data-rank]').forEach((b) => {
+            b.setAttribute('aria-pressed', b === button ? 'true' : 'false');
+        });
+        Fetch.run(<?= json_encode($baseUrl) ?> + button.dataset.rank);
+    });
+})();
 </script>
