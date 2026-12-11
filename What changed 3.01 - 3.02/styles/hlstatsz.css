@@ -313,7 +313,6 @@ meter::-moz-meter-bar {
   padding-bottom: 15px;
 }
 
-/* the views of a ranking (Global, Yesterday...): a centered row of buttons, the one shown outlined in the accent */
 .hlstats-views{
   display: flex;
   flex-wrap: wrap;
