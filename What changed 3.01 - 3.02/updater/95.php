@@ -16,7 +16,7 @@ $ignoreBotsHelp = "Ignore the bots:<UL>\r\n<LI>1 = yes (default): what a bot doe
                 . "<LI>0 = no: killing a bot, or being killed by one, counts.</UL>"
                 . "Whatever the value, a bot never counts towards MinPlayers and never shows in the rankings.";
 $db->query("UPDATE hlstats_Servers_Config_Default SET description = '" . $db->escape($ignoreBotsHelp) . "' WHERE parameter = 'IgnoreBots'");
-echo "&rarr; <b>IgnoreBots</b>: 1 ignores the bots, 0 counts their kills, any other value (-1 too) is 1; a bot never counts towards MinPlayers<br />";
+echo "&rarr; <b>IgnoreBots</b>: 1 ignores the bots, 0 counts their kills, any other value (-1 too) is 0; a bot never counts towards MinPlayers<br />";
 $db->query("
     UPDATE hlstats_Players p
     JOIN hlstats_PlayerUniqueIds u ON u.playerId = p.playerId
