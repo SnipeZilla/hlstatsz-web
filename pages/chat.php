@@ -24,6 +24,8 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 		$showserver = valid_request(strval($_GET['server_id']), true);
 	}
 
+	$filter = is_string($_REQUEST['filter'] ?? null) ? trim($_REQUEST['filter']) : '';
+
 	if ($showserver == 0) {
 		$whereclause = "hlstats_Servers.game='$game'";
 	} else {
@@ -58,13 +60,11 @@ if (!is_ajax()){
 
 ?>
 
-		<div class="hlstats-filter-search">
-
-			<form method="get" action="<?php echo $g_options['scripturl']; ?>">
-				<input type="hidden" name="mode" value="chat" />
-				<input type="hidden" name="game" value="<?php echo $game; ?>" />
-                 <div class="hlstats-filter-row" style="margin-bottom: 10px;">
-                 <label><?= t('show.chat') ?></label>
+		<form class="hlstats-filters" id="chatFilters" method="get" action="<?php echo $g_options['scripturl']; ?>">
+			<input type="hidden" name="mode" value="chat" />
+			<input type="hidden" name="game" value="<?php echo $game; ?>" />
+			<select name="server_id"<?= $showserver ? ' class="is-set"' : '' ?> aria-label="<?= htmlspecialchars(rtrim(t('show.chat'), ' :'), ENT_QUOTES) ?>">
+				<option value="0"><?= t('all.servers') ?></option>
 				<?php
 
 					$result = $db->query
@@ -85,37 +85,33 @@ if (!is_ajax()){
 							50
 					");
 
-					echo '<select name="server_id">
-                    <option value="0">'.t('all.servers').'</option>';
-					$dates = array ();
-					$serverids = array();
 					while ($rowdata = $db->fetch_array())
 					{
-						$serverids[] = $rowdata['serverId'];
-						$dates[] = $rowdata; 
-						if ($showserver == $rowdata['serverId'])
-							echo '<option value="'.$rowdata['serverId'].'" selected>'.htmlspecialchars(html_entity_decode($rowdata['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</option>';
-						else
-							echo '<option value="'.$rowdata['serverId'].'">'.htmlspecialchars(html_entity_decode($rowdata['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</option>';
+						echo '
+				<option value="'.$rowdata['serverId'].'"'.($showserver == $rowdata['serverId'] ? ' selected' : '').'>'.htmlspecialchars(html_entity_decode($rowdata['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</option>';
 					}
-					echo '</select>';
-					$filter=isset($_REQUEST['filter'])?$_REQUEST['filter']:"";
 				?>
-               </div>
-    <div class="hlstats-filter-row">
-      <label><?= t('filter') ?></label>
-      <div class="hlstats-filter-actions">
-        <input type="text" name="filter" value="<?php echo htmlentities($filter); ?>" />
-        <button class="search" type="submit"><?= t('view') ?></button>
-      </div>
-    </div>
-  </form>
 
-	</div>
+			</select>
+			<label class="hlstats-search<?= $filter !== '' ? ' is-set' : '' ?>">
+				<input type="search" name="filter" value="<?= htmlspecialchars($filter, ENT_QUOTES) ?>" placeholder="<?= htmlspecialchars(t('filter.messages'), ENT_QUOTES) ?>" aria-label="<?= htmlspecialchars(t('filter.messages'), ENT_QUOTES) ?>" enterkeyhint="search" />
+				<button type="submit" title="<?= t('view') ?>" aria-label="<?= t('view') ?>"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
+			</label>
+		</form>
+		<script>
+		(() => {
+			// A server chosen shows its chat at once; the field emptied (its ×) shows every message again
+			const form = document.getElementById('chatFilters');
+			form.elements.server_id.addEventListener('change', () => form.submit());
+			form.elements.filter.addEventListener('input', (e) => {
+				if (e.target.value === '' && e.target.defaultValue !== '') form.submit();
+			});
+		})();
+		</script>
 <?php
 }
 			$whereclause2='';
-			if(!empty($filter))
+			if($filter !== '')
 			{
 				$whereclause2="AND MATCH (hlstats_Events_Chat.message) AGAINST ('" . $db->escape($filter) . "' in BOOLEAN MODE)";
 			}
@@ -203,7 +199,7 @@ if ($numitems) {
         <th class="left<?= isSorted('eventTime',$sort,$sortorder) ?>"><?= headerUrl('eventTime', ['sort','sortorder'], 'chats') .t('th.date') ?></a></th>
         <th class="left<?= isSorted('lastName',$sort,$sortorder) ?>"><?= headerUrl('lastName', ['sort','sortorder'], 'chats') .t('player') ?></a></th>
         <th class="left<?= isSorted('message',$sort,$sortorder) ?>"><?= headerUrl('message', ['sort','sortorder'], 'chats') .t('th.message') ?></a></th>
-        <?php if ($showserver ) { ?>
+        <?php if (!$showserver) { /* (the server of each message, when they are of all the servers) */ ?>
         <th class="<?= isSorted('serverName',$sort,$sortorder) ?>"><?= headerUrl('serverName', ['sort','sortorder'], 'chats') .t('th.server') ?></a></th>
         <?php } ?>
         <th class="hide<?= isSorted('map',$sort,$sortorder) ?>"><?= headerUrl('map', ['sort','sortorder'], 'chats') .t('th.map') ?></a></th>
@@ -221,7 +217,7 @@ if ($numitems) {
                     $html .= '<a href="?mode=playerinfo&amp;player='.$res['playerId'].'"><span class="hlstats-name">'.htmlspecialchars(html_entity_decode($res['lastName'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'&nbsp;</span></a>
                   </td>
                   <td class="left">'.htmlspecialchars(stripslashes($res['message']), ENT_QUOTES).'</td>';
-            if ($showserver ) {
+            if (!$showserver) {
                 $html .= '<td class="">'.htmlspecialchars(html_entity_decode($res['serverName'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_COMPAT).'</td>';
             }
               $html .= '<td class="nowrap hide">'.htmlspecialchars($res['map']).'</td>

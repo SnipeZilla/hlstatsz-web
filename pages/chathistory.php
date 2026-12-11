@@ -65,8 +65,8 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 
 
 	$whereclause="hlstats_Events_Chat.playerId = $player ";
-	$filter=isset($_REQUEST['filter'])?$_REQUEST['filter']:"";
-	if(!empty($filter))
+	$filter = is_string($_REQUEST['filter'] ?? null) ? trim($_REQUEST['filter']) : '';
+	if($filter !== '')
 	{
 				$whereclause.="AND MATCH (hlstats_Events_Chat.message) AGAINST ('" . $db->escape($filter) . "' in BOOLEAN MODE)";
 	}
@@ -113,19 +113,24 @@ if ( !defined('IN_HLSTATS') ) { die('Do not access this file directly'); }
 if (!is_ajax()) {
 	printSectionTitle(t('title.chat.history',['{name}'=> ucfirst($pl_name)]));
 ?>
-<div class="hlstats-filter-search">
-<form method="get" action="<?php echo $g_options['scripturl']; ?>">
+
+<form class="hlstats-filters" id="chatFilters" method="get" action="<?php echo $g_options['scripturl']; ?>">
     <input type="hidden" name="mode" value="chathistory" />
     <input type="hidden" name="player" value="<?php echo $player; ?>" />
-    <div class="hlstats-filter-row">
-      <label>Filter:</label>
-      <div class="hlstats-filter-actions">
-        <input type="text" name="filter" value="<?php echo htmlentities($filter); ?>" />
-        <button class="search" type="submit">View</button>
-      </div>
-    </div>
- </form>
-</div>
+    <label class="hlstats-search<?= $filter !== '' ? ' is-set' : '' ?>">
+        <input type="search" name="filter" value="<?= htmlspecialchars($filter, ENT_QUOTES) ?>" placeholder="<?= htmlspecialchars(t('filter.messages'), ENT_QUOTES) ?>" aria-label="<?= htmlspecialchars(t('filter.messages'), ENT_QUOTES) ?>" enterkeyhint="search" />
+        <button type="submit" title="<?= t('view') ?>" aria-label="<?= t('view') ?>"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
+    </label>
+</form>
+<script>
+(() => {
+    // The field emptied (its ×) shows every message again
+    const form = document.getElementById('chatFilters');
+    form.elements.filter.addEventListener('input', (e) => {
+        if (e.target.value === '' && e.target.defaultValue !== '') form.submit();
+    });
+})();
+</script>
 
 <?php
 }

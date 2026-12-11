@@ -2,7 +2,7 @@
 
 -- This file is only needed for new installations.
 
-SET @DBVERSION="94";
+SET @DBVERSION="95";
 SET @VERSION="0.0.0";
 SET @WEBVERSION="0.0.0";
 
@@ -4086,7 +4086,7 @@ INSERT INTO `hlstats_Options` (`keyname`, `value`, `opttype`) VALUES
 ('show_weapon_target_flash', '1',2),
 ('show_server_load_image', '1',2),
 ('countrydata', '1',2),
-('gamehome_show_awards', '0',2),
+('gamehome_show_awards', '1',2),
 ('show_google_map', '1',2),
 ('google_map_region', 'NORTH AMERICA',2),
 ('google_map_type', 'HYBRID',2),

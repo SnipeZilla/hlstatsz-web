@@ -199,6 +199,7 @@
     "all.servers":                 "Todos os servidores",
     "show.chat":                   "Mostrar chat para:",
     "filter":                      "Filtrar:",
+    "filter.messages":             "Filtrar as mensagens",
     "view":                        "Ver",
     "update":                      "Atualizar",
     "edit.player":                 "Editar Detalhes do Jogador",
