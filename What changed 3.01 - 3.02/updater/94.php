@@ -68,17 +68,16 @@ flush();
 // Hide all bots from web
 // Force update 94 if you want to
 // ---------------------------------------------
-// 1 ignores the bots. 0 counts a bot as a player: its kills, and towards MinPlayers. -1, or any other value, counts
-// the kills of and by bots, but not the bots towards MinPlayers. Whatever it is, bots stay out of the rankings now:
-// those ranked by the 0 of older versions are taken out.
+// 1 ignores the bots. 0 counts the kills of and by bots. Any other value is 1, the -1 of earlier versions too: the
+// daemon reads it so, and the value of a server stays as it was set. Whatever it is, a bot never counts towards
+// MinPlayers, and bots stay out of the rankings now: those ranked by the 0 of older versions are taken out.
 echo "<h3>IgnoreBots</h3>";
 
 $ignoreBotsHelp = "Ignore the bots:<UL>\r\n<LI>1 = yes (default): what a bot does, or what is done to one, is not counted.\r\n"
-                . "<LI>0 = no, a bot counts as a player: killing a bot, or being killed by one, counts, and bots count towards MinPlayers.\r\n"
-                . "<LI>-1, or any other value = killing a bot, or being killed by one, counts, but bots do not count towards MinPlayers.</UL>"
-                . "Whatever the value, bots never show in the rankings.";
+                . "<LI>0 = no: killing a bot, or being killed by one, counts.</UL>"
+                . "Whatever the value, a bot never counts towards MinPlayers and never shows in the rankings.";
 $db->query("UPDATE hlstats_Servers_Config_Default SET description = '" . $db->escape($ignoreBotsHelp) . "' WHERE parameter = 'IgnoreBots'");
-echo "&rarr; <b>IgnoreBots</b>: 1 ignores the bots, 0 counts them as players, -1 counts their kills but not them towards MinPlayers<br />";
+echo "&rarr; <b>IgnoreBots</b>: 1 ignores the bots, 0 counts their kills, any other value (-1 too) is 1; a bot never counts towards MinPlayers<br />";
 $db->query("
     UPDATE hlstats_Players p
     JOIN hlstats_PlayerUniqueIds u ON u.playerId = p.playerId
