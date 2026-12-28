@@ -48,7 +48,9 @@ For current support and updates:
 					'player' => t('search.in.player'),
 					'uniqueid' => t('search.in.steamid')
 				);
-				if ($g_options['Mode'] != 'LAN' && isset($_SESSION['loggedin']) && $_SESSION['acclevel'] >= 80) {
+				if ( $g_options['Mode'] != 'LAN' &&
+					( (isset($_SESSION['loggedin']) && $_SESSION['acclevel'] >= 80) ||
+					  (isset($_SESSION['ID64']) && isSteamAdmin($_SESSION['ID64'])) ) ) {
 					$searchtypes['ip'] = t('search.in.ip');
 				}
 				$searchtypes['clan'] = t('search.in.clan');
@@ -341,11 +343,13 @@ if (is_ajax() && !empty($_GET['ajax']) && $_GET['ajax'] == 'searchsteam') exit;
 <?php
 
 			}
-            /********************End Unique ID**************************/
+			/********************End Unique ID**************************/
 			elseif ($this->type == 'ip')
 			{
-            /********************IP**************************/
-				if (!isset($_SESSION['loggedin']) || $_SESSION['acclevel'] < 80) {
+			/********************IP**************************/
+				$isAdmin=(isset($_SESSION['loggedin']) && $_SESSION['acclevel'] >= 80) ||
+							(isset($_SESSION['ID64']) && isSteamAdmin($_SESSION['ID64']));
+				if (!$isAdmin) {
 					die ("Access denied!");
 				}
 

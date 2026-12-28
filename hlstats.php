@@ -278,6 +278,10 @@ if ($mode == 'contents' || $mode == 'teamspeak' || $mode == 'discord' || $mode =
     $num_voices = $db->num_rows($resultVoices);
     if ($num_games == 1 && !$num_voices && !$game) {
         list($game) = $db->fetch_row($resultGames);
+        $_SESSION['game'] = $game;
+        list($realgame, $realname) = getRealGame($game);
+        $_SESSION['realgame'] = $realgame;
+        $_SESSION['realname'] = $realname;
     }
 }
 

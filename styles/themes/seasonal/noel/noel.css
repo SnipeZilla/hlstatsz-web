@@ -228,6 +228,7 @@
   height: 20px;
   background: url('noel-wire.svg') 0 0 / 56px 12px repeat-x;
   pointer-events: none;
+  overflow:hidden;
 }
 .noel-lights i{
   position: absolute;
